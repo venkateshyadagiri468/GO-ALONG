@@ -2,6 +2,8 @@
 
 # dependencies
 node_modules/
+backend/uploads/
+backend/dist/
 
 # Expo
 .expo/
