@@ -13,17 +13,37 @@ interface JsonErrorPayload {
   message?: string;
 }
 
+const REQUEST_TIMEOUT_MS = 12_000;
+
 async function postJson<TResponse>(
   path: string,
   body: unknown,
 ): Promise<TResponse> {
-  const response = await fetch(`${API_CONFIG.baseUrl}${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_CONFIG.baseUrl}${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    throw new AuthServiceError(
+      isAbort
+        ? `Request to ${API_CONFIG.baseUrl} timed out. Check backend & network connectivity.`
+        : `Cannot reach GoAlong server at ${API_CONFIG.baseUrl}. Ensure the backend is running.`,
+      0,
+      'SERVER_ERROR',
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   const data = (await response.json().catch(() => ({}))) as TResponse & JsonErrorPayload;
 
