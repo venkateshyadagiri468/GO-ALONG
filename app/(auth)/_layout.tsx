@@ -1,10 +1,16 @@
 import { Stack } from 'expo-router';
 
+import { AuthFlowProvider } from '@/features/auth/context/AuthFlowContext';
+
 export default function AuthLayout() {
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="login/index" />
-      <Stack.Screen name="register/index" />
-    </Stack>
+    <AuthFlowProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="login/index" />
+        <Stack.Screen name="register/index" />
+        <Stack.Screen name="register/signup" />
+        <Stack.Screen name="register/verify-email" />
+      </Stack>
+    </AuthFlowProvider>
   );
 }

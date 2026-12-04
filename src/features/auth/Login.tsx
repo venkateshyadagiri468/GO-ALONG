@@ -1,145 +1,235 @@
+import React, { useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, View } from 'react-native';
-import { AuthUser } from './types/auth.types';
+import { PillButton } from '@/components/v3/PillButton';
+import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
+
+import { AuthScreenScaffold } from './components/AuthScreenScaffold';
+import { ForgotPasswordModal } from './components/ForgotPasswordModal';
+import { FormField } from './components/FormField';
+import { OnboardingHeader } from './components/OnboardingHeader';
 import { useLogin } from './hooks/useLogin';
-import { AuthInput } from './components/AuthInput';
-import { AuthError } from './components/AuthError';
-import { PasswordInput } from './components/PasswordInput';
-import { Text } from '@/components/ui/text';
-import { Button } from '@/components/ui/button';
-import { AuthHeader } from './components/AuthHeader';
-
-
+import type { AuthUser } from './types/auth.types';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: AuthUser) => void;
   onNavigateToRegister: () => void;
-  onForgotPassword?: () => void;
+  onBack?: () => void;
+  onNeedsEmailVerification?: () => void;
 }
 
 export default function LoginScreen({
   onLoginSuccess,
   onNavigateToRegister,
-  onForgotPassword,
+  onBack,
+  onNeedsEmailVerification,
 }: LoginScreenProps) {
+  const [forgotVisible, setForgotVisible] = useState(false);
+
   const {
     email,
     password,
     showPassword,
     isSubmitting,
     error,
+    needsVerification,
     updateEmail,
     updatePassword,
     togglePasswordVisibility,
     submit,
+    prepareUnverifiedVerification,
+    previewInvalidCredentials,
   } = useLogin({
     onSuccess: onLoginSuccess,
   });
 
-  const handleForgotPassword = () => {
-    if (onForgotPassword) {
-      onForgotPassword();
-      return;
-    }
-
-    Alert.alert(
-      'Forgot Password?',
-      'Password recovery will be available once authentication is connected.',
-    );
+  const handleGoVerify = () => {
+    prepareUnverifiedVerification();
+    onNeedsEmailVerification?.();
   };
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-slate-50"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <AuthScreenScaffold
+      header={
+        <OnboardingHeader
+          showBrandMark
+          onBack={onBack || onNavigateToRegister}
+        />
+      }
     >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="grow justify-center px-5 py-10 md:px-8"
-      >
-        <View className="w-full max-w-md self-center">
-          {/* Login Card */}
-          <View className="rounded-3xl border border-slate-100 bg-white p-6 shadow-sm md:p-8">
-            <AuthHeader
-              title="Welcome back"
-              subtitle="Sign in to continue your journey with meaningful connections."
-            />
+      <Text style={styles.title}>Welcome back</Text>
+      <Text style={styles.subtitle}>Sign in with your email and password.</Text>
 
-            <AuthError message={error} />
-
-            {/* Form */}
-            <View>
-              <AuthInput
-                label="Email address"
-                icon="mail-outline"
-                placeholder="you@example.com"
-                value={email}
-                onChangeText={updateEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-
-              <PasswordInput
-                label="Password"
-                value={password}
-                placeholder="Enter your password"
-                showPassword={showPassword}
-                onChangeText={updatePassword}
-                onToggleVisibility={togglePasswordVisibility}
-              />
-
-              {/* Forgot Password */}
-              <TouchableOpacity
-                className="mb-6 self-end"
-                onPress={handleForgotPassword}
-              >
-                <Text className="text-sm font-semibold text-indigo-600">
-                  Forgot password?
-                </Text>
+      {error ? (
+        <View style={styles.errorBanner}>
+          <Ionicons name="alert-circle-outline" size={18} color={V3_COLORS.errorText} />
+          <View style={styles.errorContent}>
+            <Text style={styles.errorText}>{error}</Text>
+            {needsVerification && onNeedsEmailVerification ? (
+              <TouchableOpacity onPress={handleGoVerify} activeOpacity={0.7}>
+                <Text style={styles.verifyRecoveryLink}>Verify email now →</Text>
               </TouchableOpacity>
-
-              {/* Submit */}
-              <Button
-                className="h-12 w-full rounded-xl bg-indigo-600"
-                onPress={submit}
-                disabled={isSubmitting}
-              >
-                <Text className="text-[15px] font-semibold text-white">
-                  {isSubmitting ? 'Signing in...' : 'Sign in'}
-                </Text>
-              </Button>
-            </View>
-
-            {/* Divider */}
-            <View className="my-6 flex-row items-center">
-              <View className="h-px flex-1 bg-slate-200" />
-              <Text className="mx-3 text-xs text-slate-400">
-                SECURE ACCOUNT ACCESS
-              </Text>
-              <View className="h-px flex-1 bg-slate-200" />
-            </View>
-
-            {/* Register Link */}
-            <View className="flex-row flex-wrap justify-center">
-              <Text className="text-sm text-slate-500">
-                Don't have an account?{' '}
-              </Text>
-
-              <TouchableOpacity onPress={onNavigateToRegister}>
-                <Text className="text-sm font-bold text-indigo-600">
-                  Create account
-                </Text>
-              </TouchableOpacity>
-            </View>
+            ) : null}
           </View>
-
-          {/* Footer */}
-          <Text className="mt-6 px-5 text-center text-xs leading-5 text-slate-400">
-            By continuing, you agree to our Terms of Service and Privacy
-            Policy.
-          </Text>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      ) : null}
+
+      <FormField
+        label="Email address"
+        leftIcon="mail-outline"
+        placeholder="aarav.sharma@gmail.com"
+        value={email}
+        onChangeText={updateEmail}
+        keyboardType="email-address"
+      />
+
+      <FormField
+        label="Password"
+        leftIcon="lock-closed-outline"
+        placeholder="Enter your password"
+        value={password}
+        onChangeText={updatePassword}
+        secureToggle
+        showPassword={showPassword}
+        onTogglePassword={togglePasswordVisibility}
+        rightLabelAction={{
+          label: 'Forgot password?',
+          onPress: () => setForgotVisible(true),
+        }}
+      />
+
+      {/* Always-visible V3 policy notice card */}
+      <View style={styles.policyCard}>
+        <Ionicons
+          name="mail-unread-outline"
+          size={19}
+          color={V3_COLORS.irisAccent}
+          style={styles.policyIcon}
+        />
+        <Text style={styles.policyText}>
+          Email verification is required before you can request bookings.
+        </Text>
+      </View>
+
+      <PillButton
+        label="Sign In"
+        onPress={submit}
+        variant="primary"
+        loading={isSubmitting}
+      />
+
+      {__DEV__ ? (
+        <TouchableOpacity
+          onPress={previewInvalidCredentials}
+          activeOpacity={0.7}
+          style={styles.devPreviewBtn}
+        >
+          <Text style={styles.devPreviewText}>Preview invalid credentials state</Text>
+        </TouchableOpacity>
+      ) : null}
+
+      <View style={styles.footerRow}>
+        <Text style={styles.footerText}>New to GoAlong? </Text>
+        <TouchableOpacity onPress={onNavigateToRegister} activeOpacity={0.7}>
+          <Text style={styles.footerLink}>Create an account</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ForgotPasswordModal
+        visible={forgotVisible}
+        initialEmail={email}
+        onClose={() => setForgotVisible(false)}
+      />
+    </AuthScreenScaffold>
   );
 }
+
+const styles = StyleSheet.create({
+  title: {
+    fontSize: 27,
+    lineHeight: 33,
+    fontWeight: '800',
+    color: V3_COLORS.inkPrimary,
+    letterSpacing: -0.5,
+  },
+  subtitle: {
+    marginTop: 8,
+    fontSize: 14.5,
+    lineHeight: 21,
+    color: V3_COLORS.inkSecondary,
+    marginBottom: 22,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: V3_COLORS.errorBg,
+    borderWidth: 1,
+    borderColor: V3_COLORS.errorBorder,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  errorContent: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  errorText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: V3_COLORS.errorText,
+  },
+  verifyRecoveryLink: {
+    marginTop: 6,
+    fontSize: 13,
+    fontWeight: '700',
+    color: V3_COLORS.irisAccent,
+  },
+  policyCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: V3_COLORS.surface,
+    borderWidth: 1,
+    borderColor: V3_COLORS.border,
+    borderRadius: V3_RADII.card,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+    marginTop: 2,
+    marginBottom: 22,
+    ...V3_SHADOWS.subtleCard,
+  },
+  policyIcon: {
+    marginRight: 11,
+  },
+  policyText: {
+    flex: 1,
+    fontSize: 13.5,
+    lineHeight: 19,
+    color: V3_COLORS.inkPrimary,
+  },
+  devPreviewBtn: {
+    marginTop: 14,
+    alignSelf: 'center',
+    paddingVertical: 4,
+  },
+  devPreviewText: {
+    fontSize: 12.5,
+    color: V3_COLORS.inkSecondary,
+  },
+  footerRow: {
+    marginTop: 20,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 14,
+    color: V3_COLORS.inkSecondary,
+  },
+  footerLink: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: V3_COLORS.inkPrimary,
+  },
+});
