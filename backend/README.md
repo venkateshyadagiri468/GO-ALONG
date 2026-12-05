@@ -27,6 +27,6 @@ All request and response bodies are JSON except the profile photo upload. Valida
 2. The link opens `PASSWORD_RESET_URL` with `?token=...`. The Expo app should route the `reset-password` path to a screen where the user enters a new password.
 3. `POST /api/auth/reset-password` with `{ "token", "newPassword" }`. The token expires in 30 minutes and can be used once; the new password must be at least 8 characters. The response confirms the reset, after which the user can log in with the new password.
 
-The default reset URL uses the Expo scheme `goalong://reset-password`. For a deployed app, configure the matching deep link/universal link and set `PASSWORD_RESET_URL` in the backend environment. The reset screen must read the `token` query parameter and submit it to the reset endpoint.
+The default reset URL is `http://localhost:8081/reset-password` for local Expo web testing. For a deployed app or mobile deep link, set `PASSWORD_RESET_URL` to the matching web or app URL in the backend environment. The reset screen reads the `token` query parameter and submits it to the reset endpoint.
 
 Profile images are stored locally in `backend/uploads` for development, and that directory is git-ignored. For production, replace local storage with a persistent object store. For a physical device, use your computer's LAN IP instead of `localhost` as the API base URL.
