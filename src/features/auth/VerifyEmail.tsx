@@ -1,10 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { API_CONFIG } from '@/config/api';
 import { PillButton } from '@/components/v3/PillButton';
-import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
+import { V3_COLORS } from '@/theme/v3Tokens';
 
 import { AuthScreenScaffold } from './components/AuthScreenScaffold';
 import { OnboardingHeader } from './components/OnboardingHeader';
@@ -36,8 +35,6 @@ export default function VerifyEmailScreen({
     updateCode,
     resendCode,
     submit,
-    previewExpiredState,
-    previewVerifiedState,
   } = useEmailVerification();
 
   return (
@@ -45,28 +42,28 @@ export default function VerifyEmailScreen({
       header={<OnboardingHeader step={3} totalSteps={4} onBack={onBack} />}
     >
       {/* Top Peach Mail Icon Circle */}
-      <View style={styles.iconCircle}>
+      <View className="mb-4 h-[54px] w-[54px] items-center justify-center rounded-full bg-warm-peach">
         <Ionicons name="mail-open-outline" size={24} color={V3_COLORS.inkPrimary} />
       </View>
 
-      <Text style={styles.title}>Verify your email</Text>
-      <Text style={styles.subtitle}>
-        Enter the 6-digit code sent to <Text style={styles.emailHighlight}>{email}</Text>. You
+      <Text className="text-[27px] font-extrabold leading-[33px] tracking-[-0.5px] text-ink-primary">Verify your email</Text>
+      <Text className="mb-[22px] mt-2 text-[14.5px] leading-[21px] text-ink-secondary">
+        Enter the 6-digit code sent to <Text className="font-bold text-ink-primary">{email || 'your signup email'}</Text>. You
         can paste the full code directly.
       </Text>
 
-      <Text style={styles.codeLabel}>6-digit verification code</Text>
+      <Text className="mb-[10px] text-[13.5px] font-semibold text-ink-primary">6-digit verification code</Text>
       <OtpDigitField value={code} onChange={updateCode} />
 
       {/* Resend Timer + Change Email Row */}
-      <View style={styles.actionsRow}>
+      <View className="mb-[18px] mt-[14px] flex-row items-center justify-between">
         <TouchableOpacity
           onPress={resendCode}
           disabled={!canResend}
           activeOpacity={0.7}
           accessibilityRole="button"
         >
-          <Text style={[styles.resendText, !canResend && styles.resendWaiting]}>
+          <Text className={`text-[13.5px] font-semibold text-iris-accent ${!canResend ? 'opacity-75' : ''}`}>
             {isResending
               ? 'Sending code...'
               : canResend
@@ -76,40 +73,31 @@ export default function VerifyEmailScreen({
         </TouchableOpacity>
 
         <TouchableOpacity onPress={onChangeEmail} activeOpacity={0.7} accessibilityRole="button">
-          <Text style={styles.changeEmailText}>Change email</Text>
+          <Text className="text-[13.5px] font-semibold text-ink-primary">Change email</Text>
         </TouchableOpacity>
       </View>
 
       {error ? (
-        <View style={styles.errorBanner}>
+        <View className="mb-[14px] flex-row items-center rounded-[14px] border border-error-border bg-error-bg px-3 py-2.5">
           <Ionicons name="alert-circle-outline" size={18} color={V3_COLORS.errorText} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text className="ml-2 flex-1 text-[13px] leading-[18px] text-error-text">{error}</Text>
         </View>
       ) : null}
 
       {notice ? (
-        <View style={styles.noticeBanner}>
+        <View className="mb-[14px] flex-row items-center rounded-[14px] border border-[#C7D2FE] bg-[#EEF2FF] px-3 py-2.5">
           <Ionicons name="checkmark-circle-outline" size={18} color={V3_COLORS.irisAccent} />
-          <Text style={styles.noticeText}>{notice}</Text>
-        </View>
-      ) : null}
-
-      {/* Prototype interface note (dev only or when mock mode is active) */}
-      {__DEV__ && API_CONFIG.useMockAuth && !verifiedUser ? (
-        <View style={styles.prototypeCard}>
-          <Text style={styles.prototypeText}>
-            Prototype interface: live email delivery and OTP validation are simulated here.
-          </Text>
+          <Text className="ml-2 flex-1 text-[13px] leading-[18px] text-ink-primary">{notice}</Text>
         </View>
       ) : null}
 
       {verifiedUser ? (
-        <View style={styles.verifiedCard}>
-          <View style={styles.verifiedHeader}>
+        <View className="mt-1 rounded-[18px] border border-success-border bg-success-bg p-4">
+          <View className="mb-[6px] flex-row items-center">
             <Ionicons name="checkmark-circle" size={22} color={V3_COLORS.successText} />
-            <Text style={styles.verifiedTitle}>Email verified!</Text>
+            <Text className="ml-2 text-base font-bold text-success-text">Email verified!</Text>
           </View>
-          <Text style={styles.verifiedBody}>
+          <Text className="mb-[14px] text-[13.5px] leading-[19px] text-ink-primary">
             Your temporary session for {verifiedUser.email} is active and ready for Step 4
             (Profile Setup).
           </Text>
@@ -117,7 +105,7 @@ export default function VerifyEmailScreen({
             label="Continue to Step 4"
             onPress={onComplete}
             variant="primary"
-            style={styles.verifiedCta}
+            className="mt-[2px]"
           />
         </View>
       ) : (
@@ -127,168 +115,12 @@ export default function VerifyEmailScreen({
           variant="primary"
           disabled={!canVerify}
           loading={isSubmitting}
-          style={styles.submitCta}
+          className="mt-[2px]"
         />
       )}
 
-      {__DEV__ ? (
-        <View style={styles.devPreviewRow}>
-          <TouchableOpacity onPress={previewExpiredState} activeOpacity={0.7}>
-            <Text style={styles.devPreviewLink}>Preview expired</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={previewVerifiedState} activeOpacity={0.7}>
-            <Text style={styles.devPreviewLink}>Preview verified</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
     </AuthScreenScaffold>
   );
 }
 
-const styles = StyleSheet.create({
-  iconCircle: {
-    width: 54,
-    height: 54,
-    borderRadius: V3_RADII.pill,
-    backgroundColor: V3_COLORS.warmPeachPill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 27,
-    lineHeight: 33,
-    fontWeight: '800',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 14.5,
-    lineHeight: 21,
-    color: V3_COLORS.inkSecondary,
-    marginBottom: 22,
-  },
-  emailHighlight: {
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-  },
-  codeLabel: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: V3_COLORS.inkPrimary,
-    marginBottom: 10,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 18,
-  },
-  resendText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: V3_COLORS.irisAccent,
-  },
-  resendWaiting: {
-    opacity: 0.75,
-  },
-  changeEmailText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: V3_COLORS.inkPrimary,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: V3_COLORS.errorBg,
-    borderWidth: 1,
-    borderColor: V3_COLORS.errorBorder,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 14,
-  },
-  errorText: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-    lineHeight: 18,
-    color: V3_COLORS.errorText,
-  },
-  noticeBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 14,
-  },
-  noticeText: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-    lineHeight: 18,
-    color: V3_COLORS.inkPrimary,
-  },
-  prototypeCard: {
-    backgroundColor: V3_COLORS.surface,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    borderRadius: V3_RADII.card,
-    padding: 15,
-    marginBottom: 20,
-    ...V3_SHADOWS.subtleCard,
-  },
-  prototypeText: {
-    fontSize: 13.5,
-    lineHeight: 20,
-    color: V3_COLORS.inkSecondary,
-  },
-  verifiedCard: {
-    backgroundColor: V3_COLORS.successBg,
-    borderWidth: 1,
-    borderColor: V3_COLORS.successBorder,
-    borderRadius: V3_RADII.card,
-    padding: 16,
-    marginTop: 4,
-  },
-  verifiedHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  verifiedTitle: {
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '700',
-    color: V3_COLORS.successText,
-  },
-  verifiedBody: {
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: V3_COLORS.inkPrimary,
-    marginBottom: 14,
-  },
-  verifiedCta: {
-    marginTop: 2,
-  },
-  submitCta: {
-    marginTop: 2,
-  },
-  devPreviewRow: {
-    marginTop: 16,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 22,
-  },
-  devPreviewLink: {
-    fontSize: 12.5,
-    color: V3_COLORS.inkSecondary,
-  },
-});
 

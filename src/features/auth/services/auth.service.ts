@@ -81,11 +81,6 @@ async function postJson<TResponse>(
 export async function requestVerificationCode(
   payload: RequestCodePayload,
 ): Promise<{ message: string }> {
-  if (API_CONFIG.useMockAuth) {
-    await new Promise((resolve) => setTimeout(resolve, 550));
-    return { message: 'Verification code sent to your email' };
-  }
-
   return postJson<{ message: string }>('/api/auth/request-code', payload);
 }
 
@@ -93,31 +88,6 @@ export async function requestVerificationCode(
 export async function verifyEmailCode(
   payload: VerifyCodePayload,
 ): Promise<AuthSessionResponse> {
-  if (API_CONFIG.useMockAuth) {
-    await new Promise((resolve) => setTimeout(resolve, 550));
-
-    if (payload.code === '000000') {
-      throw new AuthServiceError(
-        'Invalid verification code. Please check the digits and try again.',
-        400,
-        'OTP_INVALID',
-      );
-    }
-
-    return {
-      token: 'mock-temp-onboarding-token',
-      user: {
-        id: 'mock-user-001',
-        fullName: 'Aarav Sharma',
-        email: payload.email,
-        onboardingComplete: false,
-        preferredLanguages: [],
-        interests: [],
-        sessionPreferences: [],
-      },
-    };
-  }
-
   return postJson<AuthSessionResponse>('/api/auth/verify-code', payload);
 }
 
@@ -125,37 +95,18 @@ export async function verifyEmailCode(
 export async function loginUser(
   credentials: LoginCredentials,
 ): Promise<AuthSessionResponse> {
-  if (API_CONFIG.useMockAuth) {
-    await new Promise((resolve) => setTimeout(resolve, 600));
+  return postJson<AuthSessionResponse>('/api/auth/login', credentials);
+}
 
-    if (credentials.email === 'unverified@example.com') {
-      throw new AuthServiceError(
-        'Please verify your email address before signing in.',
-        401,
-        'EMAIL_UNVERIFIED',
-      );
-    }
+/** Request an email containing a password-reset deep link. */
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  return postJson<{ message: string }>('/api/auth/forgot-password', { email });
+}
 
-    return {
-      token: 'mock-session-token',
-      user: {
-        id: 'mock-user-001',
-        email: credentials.email,
-        fullName: 'GoAlong User',
-        onboardingComplete: true,
-      },
-    };
-  }
-
-  try {
-    return await postJson<AuthSessionResponse>('/api/auth/login', credentials);
-  } catch (err) {
-    if (
-      err instanceof AuthServiceError &&
-      /verify|unverified/i.test(err.message)
-    ) {
-      throw new AuthServiceError(err.message, err.status, 'EMAIL_UNVERIFIED');
-    }
-    throw err;
-  }
+/** Complete reset using the single-use token from the emailed deep link. */
+export async function resetPasswordWithToken(
+  token: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return postJson<{ message: string }>('/api/auth/reset-password', { token, newPassword });
 }

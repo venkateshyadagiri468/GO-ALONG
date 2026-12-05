@@ -18,7 +18,6 @@ export function useSignUp({ onSuccess }: UseSignUpProps) {
     fullName: savedName,
     pendingEmail: savedEmail,
     setSignupDraft,
-    setVerificationOrigin,
     startVerificationCooldown,
   } = useAuthFlow();
 
@@ -106,7 +105,6 @@ export function useSignUp({ onSuccess }: UseSignUpProps) {
       });
 
       setSignupDraft(cleanName, cleanEmail, password);
-      setVerificationOrigin('signup');
       startVerificationCooldown();
       onSuccess();
     } catch (err) {

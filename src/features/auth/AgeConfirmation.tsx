@@ -1,9 +1,9 @@
 import React, { useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { PillButton } from '@/components/v3/PillButton';
-import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
+import { V3_COLORS } from '@/theme/v3Tokens';
 
 import { AuthScreenScaffold } from './components/AuthScreenScaffold';
 import { OnboardingHeader } from './components/OnboardingHeader';
@@ -34,7 +34,6 @@ export default function AgeConfirmationScreen({
     updateYear,
     toggleConfirmed,
     submit,
-    previewUnderageState,
   } = useAgeConfirmation({ onSuccess: onContinue });
 
   return (
@@ -42,23 +41,23 @@ export default function AgeConfirmationScreen({
       header={<OnboardingHeader step={1} totalSteps={4} onBack={onBack} />}
     >
       {/* 18+ Eligibility Pill */}
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>18+ Eligibility Required</Text>
+      <View className="mb-[14px] self-start rounded-full border border-warm-border bg-warm-peach px-3 py-[5px]">
+        <Text className="text-xs font-semibold text-warm-text">18+ Eligibility Required</Text>
       </View>
 
-      <Text style={styles.title}>Confirm your date of birth</Text>
-      <Text style={styles.subtitle}>
+      <Text className="text-[27px] font-extrabold leading-[33px] tracking-[-0.5px] text-ink-primary">Confirm your date of birth</Text>
+      <Text className="mb-[22px] mt-2 text-[14.5px] leading-[21px] text-ink-secondary">
         GoAlong is strictly for adults aged 18 and over. Your birthdate stays private and is
         never shown on your profile.
       </Text>
 
       {/* Date of Birth 3-column selector */}
-      <Text style={styles.sectionLabel}>Date of birth (DD / MM / YYYY)</Text>
-      <View style={styles.dobRow}>
-        <View style={styles.dobCol}>
-          <Text style={styles.colCaption}>Day</Text>
+      <Text className="mb-2 text-[13.5px] font-semibold text-ink-primary">Date of birth (DD / MM / YYYY)</Text>
+      <View className="mb-[18px] flex-row gap-[10px]">
+        <View className="flex-1">
+          <Text className="mb-[6px] text-xs text-ink-secondary">Day</Text>
           <TextInput
-            style={[styles.dobInput, focusedField === 'day' && styles.dobInputFocused]}
+            className={`h-[52px] rounded-2xl border bg-surface text-center text-base font-semibold text-ink-primary ${focusedField === 'day' ? 'border-[1.5px] border-ink-primary' : 'border-border'}`}
             value={day}
             onChangeText={(val) => updateDay(val, () => monthRef.current?.focus())}
             placeholder="14"
@@ -71,11 +70,11 @@ export default function AgeConfirmationScreen({
           />
         </View>
 
-        <View style={styles.dobCol}>
-          <Text style={styles.colCaption}>Month</Text>
+        <View className="flex-1">
+          <Text className="mb-[6px] text-xs text-ink-secondary">Month</Text>
           <TextInput
             ref={monthRef}
-            style={[styles.dobInput, focusedField === 'month' && styles.dobInputFocused]}
+            className={`h-[52px] rounded-2xl border bg-surface text-center text-base font-semibold text-ink-primary ${focusedField === 'month' ? 'border-[1.5px] border-ink-primary' : 'border-border'}`}
             value={month}
             onChangeText={(val) => updateMonth(val, () => yearRef.current?.focus())}
             placeholder="08"
@@ -88,11 +87,11 @@ export default function AgeConfirmationScreen({
           />
         </View>
 
-        <View style={styles.dobColYear}>
-          <Text style={styles.colCaption}>Year</Text>
+        <View className="flex-[1.3]">
+          <Text className="mb-[6px] text-xs text-ink-secondary">Year</Text>
           <TextInput
             ref={yearRef}
-            style={[styles.dobInput, focusedField === 'year' && styles.dobInputFocused]}
+            className={`h-[52px] rounded-2xl border bg-surface text-center text-base font-semibold text-ink-primary ${focusedField === 'year' ? 'border-[1.5px] border-ink-primary' : 'border-border'}`}
             value={year}
             onChangeText={updateYear}
             placeholder="1996"
@@ -107,14 +106,14 @@ export default function AgeConfirmationScreen({
       </View>
 
       {/* Warm Ivory Self-Declared Eligibility Disclaimer */}
-      <View style={styles.disclaimerCard}>
+      <View className="mb-4 flex-row items-start rounded-[18px] bg-warm-ivory p-[15px]">
         <Ionicons
           name="information-circle-outline"
           size={19}
           color={V3_COLORS.warmText}
-          style={styles.disclaimerIcon}
+          className="mr-[10px] mt-0.5"
         />
-        <Text style={styles.disclaimerText}>
+        <Text className="flex-1 text-[13px] leading-[19px] text-warm-text">
           Entering your date of birth confirms self-declared eligibility only; it is not an
           identity verification check. GoAlong is not a dating, escort, therapy, or travel
           agency platform.
@@ -123,9 +122,9 @@ export default function AgeConfirmationScreen({
 
       {/* Inline Validation / Underage Restriction Alert */}
       {displayError ? (
-        <View style={styles.errorBanner}>
+        <View className="mb-[14px] flex-row items-center rounded-[14px] border border-error-border bg-error-bg px-3 py-2.5">
           <Ionicons name="alert-circle-outline" size={18} color={V3_COLORS.errorText} />
-          <Text style={styles.errorText}>{displayError}</Text>
+          <Text className="ml-2 flex-1 text-[13px] leading-[18px] text-error-text">{displayError}</Text>
         </View>
       ) : null}
 
@@ -133,14 +132,14 @@ export default function AgeConfirmationScreen({
       <TouchableOpacity
         onPress={toggleConfirmed}
         activeOpacity={0.85}
-        style={styles.checkboxCard}
+        className="mb-5 flex-row items-center rounded-[18px] border border-border bg-surface px-4 py-[15px] shadow-sm"
         accessibilityRole="checkbox"
         accessibilityState={{ checked: confirmedAdult }}
       >
-        <View style={[styles.checkbox, confirmedAdult && styles.checkboxChecked]}>
+        <View className={`mr-3 h-[22px] w-[22px] items-center justify-center rounded-[6px] border-[1.5px] ${confirmedAdult ? 'border-ink-primary bg-ink-primary' : 'border-ink-subtle bg-surface'}`}>
           {confirmedAdult ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
         </View>
-        <Text style={styles.checkboxLabel}>I confirm I am 18 years of age or older.</Text>
+        <Text className="flex-1 text-[14.5px] font-medium text-ink-primary">I confirm I am 18 years of age or older.</Text>
       </TouchableOpacity>
 
       <PillButton
@@ -148,169 +147,9 @@ export default function AgeConfirmationScreen({
         onPress={submit}
         variant="primary"
         disabled={isUnderageBlocked}
-        style={styles.ctaSpacer}
+        className="mt-[2px]"
       />
 
-      {__DEV__ ? (
-        <TouchableOpacity
-          onPress={previewUnderageState}
-          activeOpacity={0.7}
-          style={styles.devPreviewLink}
-        >
-          <Text style={styles.devPreviewText}>Preview underage restriction state</Text>
-        </TouchableOpacity>
-      ) : null}
     </AuthScreenScaffold>
   );
 }
-
-const styles = StyleSheet.create({
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: V3_COLORS.warmPeachPill,
-    borderWidth: 1,
-    borderColor: V3_COLORS.warmBorder,
-    borderRadius: V3_RADII.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    marginBottom: 14,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: V3_COLORS.warmText,
-  },
-  title: {
-    fontSize: 27,
-    lineHeight: 33,
-    fontWeight: '800',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 14.5,
-    lineHeight: 21,
-    color: V3_COLORS.inkSecondary,
-    marginBottom: 22,
-  },
-  sectionLabel: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: V3_COLORS.inkPrimary,
-    marginBottom: 8,
-  },
-  dobRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 18,
-  },
-  dobCol: {
-    flex: 1,
-  },
-  dobColYear: {
-    flex: 1.3,
-  },
-  colCaption: {
-    fontSize: 12,
-    color: V3_COLORS.inkSecondary,
-    marginBottom: 6,
-  },
-  dobInput: {
-    height: 52,
-    borderRadius: V3_RADII.input,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    backgroundColor: V3_COLORS.surface,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '600',
-    color: V3_COLORS.inkPrimary,
-  },
-  dobInputFocused: {
-    borderColor: V3_COLORS.inkPrimary,
-    borderWidth: 1.5,
-  },
-  disclaimerCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: V3_COLORS.warmIvory,
-    borderRadius: V3_RADII.card,
-    padding: 15,
-    marginBottom: 16,
-  },
-  disclaimerIcon: {
-    marginTop: 2,
-    marginRight: 10,
-  },
-  disclaimerText: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 19,
-    color: V3_COLORS.warmText,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: V3_COLORS.errorBg,
-    borderWidth: 1,
-    borderColor: V3_COLORS.errorBorder,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 14,
-  },
-  errorText: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-    lineHeight: 18,
-    color: V3_COLORS.errorText,
-  },
-  checkboxCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: V3_COLORS.surface,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    borderRadius: V3_RADII.card,
-    paddingHorizontal: 16,
-    paddingVertical: 15,
-    marginBottom: 20,
-    ...V3_SHADOWS.subtleCard,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: V3_RADII.checkbox,
-    borderWidth: 1.5,
-    borderColor: V3_COLORS.inkSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    backgroundColor: V3_COLORS.surface,
-  },
-  checkboxChecked: {
-    backgroundColor: V3_COLORS.inkPrimary,
-    borderColor: V3_COLORS.inkPrimary,
-  },
-  checkboxLabel: {
-    flex: 1,
-    fontSize: 14.5,
-    fontWeight: '500',
-    color: V3_COLORS.inkPrimary,
-  },
-  ctaSpacer: {
-    marginTop: 2,
-  },
-  devPreviewLink: {
-    marginTop: 14,
-    alignSelf: 'center',
-    paddingVertical: 4,
-  },
-  devPreviewText: {
-    fontSize: 12.5,
-    color: V3_COLORS.inkSecondary,
-  },
-});
-

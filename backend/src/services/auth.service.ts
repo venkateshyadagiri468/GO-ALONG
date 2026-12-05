@@ -1,13 +1,18 @@
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { EmailVerification } from '../models/email-verification.model.js';
+import { PasswordReset } from '../models/password-reset.model.js';
 import { User } from '../models/user.model.js';
 import { env } from '../config/env.js';
-import { sendVerificationCode } from './email.service.js';
+import { sendPasswordResetLink, sendVerificationCode } from './email.service.js';
 import { createAccessToken } from '../utils/jwt.js';
 
 function hashCode(code: string): Buffer {
   return createHash('sha256').update(`${env.JWT_SECRET}:${code}`).digest();
+}
+
+function hashResetToken(token: string): string {
+  return createHash('sha256').update(`${env.JWT_SECRET}:${token}`).digest('hex');
 }
 
 function assertAtLeast18(dobIso: string): Date {
@@ -108,6 +113,50 @@ export async function login(emailInput: string, password: string): Promise<{ tok
     throw Object.assign(new Error('Email or password is incorrect'), { status: 401 });
   }
   return { token: createAccessToken(user.id), user: publicUser(user) };
+}
+
+export async function requestPasswordResetLink(emailInput: string): Promise<void> {
+  const email = emailInput.toLowerCase().trim();
+  const user = await User.findOne({ email }).select('fullName');
+  // Keep the same response for known and unknown addresses to avoid account discovery.
+  if (!user) return;
+
+  const pending = await PasswordReset.findOne({ email });
+  if (pending && Date.now() - pending.lastSentAt.getTime() < 60_000) return;
+
+  const token = randomBytes(32).toString('hex');
+  const now = new Date();
+  await PasswordReset.findOneAndUpdate({ email }, {
+    email,
+    tokenHash: hashResetToken(token),
+    expiresAt: new Date(now.getTime() + 30 * 60_000),
+    lastSentAt: now,
+  }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
+
+  try {
+    const resetUrl = new URL(env.PASSWORD_RESET_URL);
+    resetUrl.searchParams.set('token', token);
+    await sendPasswordResetLink(email, user.fullName, resetUrl.toString());
+  } catch (error) {
+    await PasswordReset.deleteOne({ email });
+    throw error;
+  }
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const pending = await PasswordReset.findOneAndDelete({
+    tokenHash: hashResetToken(token),
+    expiresAt: { $gt: new Date() },
+  });
+  if (!pending) {
+    throw Object.assign(new Error('Reset link is invalid or expired'), { status: 400 });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  const result = await User.updateOne({ email: pending.email }, { $set: { passwordHash } });
+  if (result.matchedCount === 0) {
+    throw Object.assign(new Error('Account not found'), { status: 404 });
+  }
 }
 
 export function publicUser(user: any): Record<string, unknown> {

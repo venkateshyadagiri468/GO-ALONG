@@ -21,9 +21,6 @@ export default function LoginRoute() {
       onNavigateToRegister={() => {
         router.replace('/(auth)/register');
       }}
-      onNeedsEmailVerification={() => {
-        router.push('/(auth)/register/verify-email');
-      }}
     />
   );
 }

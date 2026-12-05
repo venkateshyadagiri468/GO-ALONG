@@ -11,7 +11,6 @@ function resolveDefaultBaseUrl(): string {
 
 export const API_CONFIG = {
   baseUrl: (envBaseUrl || resolveDefaultBaseUrl()).replace(/\/+$/, ''),
-  useMockAuth: process.env.EXPO_PUBLIC_USE_MOCK_AUTH === 'true',
   otpCooldownSeconds: 60,
 } as const;
 

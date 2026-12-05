@@ -1,7 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-
-import { V3_COLORS } from '@/theme/v3Tokens';
+import { Text, View } from 'react-native';
 
 interface GoAlongMarkProps {
   /** Whether to render the "GoAlong" wordmark next to the emblem. */
@@ -11,66 +9,18 @@ interface GoAlongMarkProps {
 /** Interlocking dark-navy and vibrant-orange GoAlong brand mark. */
 export function GoAlongMark({ showWordmark = true }: GoAlongMarkProps) {
   return (
-    <View style={styles.container}>
+    <View className="flex-row items-center">
       <View
-        style={styles.markWrapper}
+        className="relative h-[15px] w-[22px] justify-center"
         accessible={false}
         importantForAccessibility="no-hide-descendants"
       >
-        <View style={styles.navyCircle} />
-        <View style={styles.orangeCircle} />
-        <View style={styles.whiteCore} />
+        <View className="absolute left-0 top-0 h-[15px] w-[15px] rounded-full bg-ink-navy-mark" />
+        <View className="absolute left-[8px] top-[1px] h-[14px] w-[14px] rounded-full bg-brand-orange opacity-95" />
+        <View className="absolute left-[9px] top-[5px] h-[6px] w-[6px] rounded-full bg-surface" />
       </View>
-      {showWordmark ? <Text style={styles.wordmark}>GoAlong</Text> : null}
+      {showWordmark ? <Text className="ml-2 text-base font-bold tracking-[-0.25px] text-ink-primary">GoAlong</Text> : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  markWrapper: {
-    width: 22,
-    height: 15,
-    position: 'relative',
-    justifyContent: 'center',
-  },
-  navyCircle: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    width: 15,
-    height: 15,
-    borderRadius: 7.5,
-    backgroundColor: V3_COLORS.inkNavyMark,
-  },
-  orangeCircle: {
-    position: 'absolute',
-    left: 8,
-    top: 0.75,
-    width: 13.5,
-    height: 13.5,
-    borderRadius: 6.75,
-    backgroundColor: V3_COLORS.brandOrange,
-    opacity: 0.94,
-  },
-  whiteCore: {
-    position: 'absolute',
-    left: 9,
-    top: 4.5,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: V3_COLORS.surface,
-  },
-  wordmark: {
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.25,
-  },
-});
 

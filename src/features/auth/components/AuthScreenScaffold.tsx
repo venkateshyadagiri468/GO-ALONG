@@ -3,13 +3,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { V3_COLORS } from '@/theme/v3Tokens';
 
 interface AuthScreenScaffoldProps {
   header?: React.ReactNode;
@@ -24,45 +21,25 @@ export function AuthScreenScaffold({ header, children }: AuthScreenScaffoldProps
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={styles.root}>
+    <View className="flex-1 bg-canvas">
       <StatusBar style="dark" />
       <KeyboardAvoidingView
-        style={styles.flex}
+        className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          style={styles.flex}
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom, 24) },
-          ]}
+          className="flex-1"
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 24) }}
           keyboardShouldPersistTaps="handled"
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
           {header}
-          <View style={styles.body}>{children}</View>
+          <View className="flex-1 px-6 pt-[18px]">{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: V3_COLORS.canvas,
-  },
-  flex: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 18,
-  },
-});
 

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -9,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { V3_COLORS, V3_RADII } from '@/theme/v3Tokens';
+import { V3_COLORS } from '@/theme/v3Tokens';
 
 interface FormFieldProps {
   label: string;
@@ -47,32 +46,32 @@ export function FormField({
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>{label}</Text>
+    <View className="mb-4">
+      <View className="mb-[7px] flex-row items-center justify-between">
+        <Text className="text-[13.5px] font-semibold text-ink-primary">{label}</Text>
         {rightLabelAction ? (
           <TouchableOpacity
             onPress={rightLabelAction.onPress}
             activeOpacity={0.7}
             accessibilityRole="button"
           >
-            <Text style={styles.rightActionText}>{rightLabelAction.label}</Text>
+            <Text className="text-[13px] font-semibold text-iris-accent">{rightLabelAction.label}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
 
-      <View style={[styles.inputBox, focused && styles.inputBoxFocused]}>
+      <View className={`h-[52px] flex-row items-center rounded-2xl border bg-surface px-[14px] ${focused ? 'border-ink-primary' : 'border-border'}`}>
         {leftIcon ? (
           <Ionicons
             name={leftIcon}
             size={18}
             color={V3_COLORS.inkMuted}
-            style={styles.leftIcon}
+            className="mr-[10px]"
           />
         ) : null}
 
         <TextInput
-          style={styles.input}
+          className="h-full flex-1 py-0 text-[15px] text-ink-primary"
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
@@ -89,7 +88,7 @@ export function FormField({
           <TouchableOpacity
             onPress={onTogglePassword}
             activeOpacity={0.7}
-            style={styles.eyeButton}
+            className="ml-1 p-[6px]"
             accessibilityRole="button"
             accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
           >
@@ -102,63 +101,9 @@ export function FormField({
         ) : null}
       </View>
 
-      {helperText ? <Text style={styles.helperText}>{helperText}</Text> : null}
+      {helperText ? <Text className="mt-[7px] text-[12.5px] leading-[17px] text-ink-secondary">{helperText}</Text> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    marginBottom: 16,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 7,
-  },
-  label: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    color: V3_COLORS.inkPrimary,
-  },
-  rightActionText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: V3_COLORS.irisAccent,
-  },
-  inputBox: {
-    height: 52,
-    borderRadius: V3_RADII.input,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    backgroundColor: V3_COLORS.surface,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  inputBoxFocused: {
-    borderColor: V3_COLORS.inkPrimary,
-  },
-  leftIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    height: '100%',
-    fontSize: 15,
-    color: V3_COLORS.inkPrimary,
-    paddingVertical: 0,
-  },
-  eyeButton: {
-    padding: 6,
-    marginLeft: 4,
-  },
-  helperText: {
-    marginTop: 7,
-    fontSize: 12.5,
-    lineHeight: 17,
-    color: V3_COLORS.inkSecondary,
-  },
-});
 

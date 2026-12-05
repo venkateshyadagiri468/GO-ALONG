@@ -11,7 +11,6 @@ export function useEmailVerification() {
     fullName,
     pendingEmail,
     pendingPassword,
-    verificationOrigin,
     resendAvailableAt,
     startVerificationCooldown,
     setAuthSession,
@@ -64,17 +63,19 @@ export function useEmailVerification() {
       setError('');
       setNotice('');
 
-      if (pendingEmail && pendingPassword && dobIso && fullName) {
-        await requestVerificationCode({
-          fullName,
-          dateOfBirth: dobIso,
-          email: pendingEmail,
-          password: pendingPassword,
-        });
+      if (!pendingEmail || !pendingPassword || !dobIso || !fullName) {
+        throw new Error('Signup details are missing. Go back and create your account again.');
       }
 
+      await requestVerificationCode({
+        fullName,
+        dateOfBirth: dobIso,
+        email: pendingEmail,
+        password: pendingPassword,
+      });
+
       startVerificationCooldown();
-      setNotice(`A fresh 6-digit code was sent to ${pendingEmail || 'your email'}.`);
+      setNotice(`A fresh 6-digit code was sent to ${pendingEmail}.`);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Unable to resend verification code right now.';
@@ -94,10 +95,8 @@ export function useEmailVerification() {
       setError('');
       setNotice('');
 
-      const session = await verifyEmailCode({
-        email: pendingEmail || 'user@example.com',
-        code,
-      });
+      if (!pendingEmail) throw new Error('Signup email is missing. Go back and create your account again.');
+      const session = await verifyEmailCode({ email: pendingEmail, code });
 
       setAuthSession(session.token, session.user);
       setVerifiedUser(session.user);
@@ -112,26 +111,8 @@ export function useEmailVerification() {
     }
   };
 
-  const previewExpiredState = () => {
-    setVerifiedUser(null);
-    setNotice('');
-    setError('This verification code has expired. Tap Resend code to receive a new one.');
-  };
-
-  const previewVerifiedState = () => {
-    setError('');
-    setCode('529418');
-    setVerifiedUser({
-      id: 'mock-verified-001',
-      fullName: fullName || 'Aarav Sharma',
-      email: pendingEmail || 'aarav.sharma@gmail.com',
-      onboardingComplete: false,
-    });
-  };
-
   return {
-    email: pendingEmail || 'your email',
-    verificationOrigin,
+    email: pendingEmail,
     code,
     secondsLeft,
     formattedTimer,
@@ -145,8 +126,6 @@ export function useEmailVerification() {
     updateCode,
     resendCode,
     submit,
-    previewExpiredState,
-    previewVerifiedState,
   };
 }
 

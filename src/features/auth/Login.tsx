@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { PillButton } from '@/components/v3/PillButton';
-import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
+import { V3_COLORS } from '@/theme/v3Tokens';
 
 import { AuthScreenScaffold } from './components/AuthScreenScaffold';
 import { ForgotPasswordModal } from './components/ForgotPasswordModal';
@@ -16,14 +16,12 @@ interface LoginScreenProps {
   onLoginSuccess: (user: AuthUser) => void;
   onNavigateToRegister: () => void;
   onBack?: () => void;
-  onNeedsEmailVerification?: () => void;
 }
 
 export default function LoginScreen({
   onLoginSuccess,
   onNavigateToRegister,
   onBack,
-  onNeedsEmailVerification,
 }: LoginScreenProps) {
   const [forgotVisible, setForgotVisible] = useState(false);
 
@@ -33,21 +31,13 @@ export default function LoginScreen({
     showPassword,
     isSubmitting,
     error,
-    needsVerification,
     updateEmail,
     updatePassword,
     togglePasswordVisibility,
     submit,
-    prepareUnverifiedVerification,
-    previewInvalidCredentials,
   } = useLogin({
     onSuccess: onLoginSuccess,
   });
-
-  const handleGoVerify = () => {
-    prepareUnverifiedVerification();
-    onNeedsEmailVerification?.();
-  };
 
   return (
     <AuthScreenScaffold
@@ -58,19 +48,14 @@ export default function LoginScreen({
         />
       }
     >
-      <Text style={styles.title}>Welcome back</Text>
-      <Text style={styles.subtitle}>Sign in with your email and password.</Text>
+      <Text className="text-[27px] font-extrabold leading-[33px] tracking-[-0.5px] text-ink-primary">Welcome back</Text>
+      <Text className="mb-[22px] mt-2 text-[14.5px] leading-[21px] text-ink-secondary">Sign in with your email and password.</Text>
 
       {error ? (
-        <View style={styles.errorBanner}>
+        <View className="mb-4 flex-row items-start rounded-[14px] border border-error-border bg-error-bg px-3 py-2.5">
           <Ionicons name="alert-circle-outline" size={18} color={V3_COLORS.errorText} />
-          <View style={styles.errorContent}>
-            <Text style={styles.errorText}>{error}</Text>
-            {needsVerification && onNeedsEmailVerification ? (
-              <TouchableOpacity onPress={handleGoVerify} activeOpacity={0.7}>
-                <Text style={styles.verifyRecoveryLink}>Verify email now →</Text>
-              </TouchableOpacity>
-            ) : null}
+          <View className="ml-2 flex-1">
+            <Text className="text-[13px] leading-[18px] text-error-text">{error}</Text>
           </View>
         </View>
       ) : null}
@@ -78,7 +63,7 @@ export default function LoginScreen({
       <FormField
         label="Email address"
         leftIcon="mail-outline"
-        placeholder="aarav.sharma@gmail.com"
+        placeholder="you@example.com"
         value={email}
         onChangeText={updateEmail}
         keyboardType="email-address"
@@ -100,14 +85,14 @@ export default function LoginScreen({
       />
 
       {/* Always-visible V3 policy notice card */}
-      <View style={styles.policyCard}>
+      <View className="mb-[22px] mt-[2px] flex-row items-center rounded-[18px] border border-border bg-surface px-[15px] py-[14px] shadow-sm">
         <Ionicons
           name="mail-unread-outline"
           size={19}
           color={V3_COLORS.irisAccent}
-          style={styles.policyIcon}
+          className="mr-[11px]"
         />
-        <Text style={styles.policyText}>
+        <Text className="flex-1 text-[13.5px] leading-[19px] text-ink-primary">
           Email verification is required before you can request bookings.
         </Text>
       </View>
@@ -119,20 +104,10 @@ export default function LoginScreen({
         loading={isSubmitting}
       />
 
-      {__DEV__ ? (
-        <TouchableOpacity
-          onPress={previewInvalidCredentials}
-          activeOpacity={0.7}
-          style={styles.devPreviewBtn}
-        >
-          <Text style={styles.devPreviewText}>Preview invalid credentials state</Text>
-        </TouchableOpacity>
-      ) : null}
-
-      <View style={styles.footerRow}>
-        <Text style={styles.footerText}>New to GoAlong? </Text>
+      <View className="mt-5 flex-row items-center justify-center">
+        <Text className="text-sm text-ink-secondary">New to GoAlong? </Text>
         <TouchableOpacity onPress={onNavigateToRegister} activeOpacity={0.7}>
-          <Text style={styles.footerLink}>Create an account</Text>
+          <Text className="text-sm font-bold text-ink-primary">Create an account</Text>
         </TouchableOpacity>
       </View>
 
@@ -145,91 +120,3 @@ export default function LoginScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    fontSize: 27,
-    lineHeight: 33,
-    fontWeight: '800',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 14.5,
-    lineHeight: 21,
-    color: V3_COLORS.inkSecondary,
-    marginBottom: 22,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: V3_COLORS.errorBg,
-    borderWidth: 1,
-    borderColor: V3_COLORS.errorBorder,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  errorContent: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  errorText: {
-    fontSize: 13,
-    lineHeight: 18,
-    color: V3_COLORS.errorText,
-  },
-  verifyRecoveryLink: {
-    marginTop: 6,
-    fontSize: 13,
-    fontWeight: '700',
-    color: V3_COLORS.irisAccent,
-  },
-  policyCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: V3_COLORS.surface,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    borderRadius: V3_RADII.card,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-    marginTop: 2,
-    marginBottom: 22,
-    ...V3_SHADOWS.subtleCard,
-  },
-  policyIcon: {
-    marginRight: 11,
-  },
-  policyText: {
-    flex: 1,
-    fontSize: 13.5,
-    lineHeight: 19,
-    color: V3_COLORS.inkPrimary,
-  },
-  devPreviewBtn: {
-    marginTop: 14,
-    alignSelf: 'center',
-    paddingVertical: 4,
-  },
-  devPreviewText: {
-    fontSize: 12.5,
-    color: V3_COLORS.inkSecondary,
-  },
-  footerRow: {
-    marginTop: 20,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 14,
-    color: V3_COLORS.inkSecondary,
-  },
-  footerLink: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-  },
-});
