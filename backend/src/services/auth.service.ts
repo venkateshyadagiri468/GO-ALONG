@@ -10,9 +10,38 @@ function hashCode(code: string): Buffer {
   return createHash('sha256').update(`${env.JWT_SECRET}:${code}`).digest();
 }
 
+function assertAtLeast18(dobIso: string): Date {
+  const [yStr, mStr, dStr] = dobIso.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const day = Number(dStr);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    !Number.isInteger(year) ||
+    !Number.isInteger(month) ||
+    !Number.isInteger(day) ||
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    throw Object.assign(new Error('Invalid date of birth'), { status: 400 });
+  }
+
+  const now = new Date();
+  const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const eighteenthBirthday = new Date(Date.UTC(year + 18, month - 1, day));
+  if (eighteenthBirthday.getTime() > todayUtc.getTime()) {
+    throw Object.assign(new Error('You must be at least 18 years old to register'), { status: 400 });
+  }
+
+  return parsed;
+}
+
 export async function requestEmailCode(input: {
   fullName: string; dateOfBirth: string; email: string; password: string;
 }): Promise<void> {
+  const verifiedDob = assertAtLeast18(input.dateOfBirth);
   const email = input.email.toLowerCase().trim();
   if (await User.exists({ email })) throw Object.assign(new Error('An account with this email already exists'), { status: 409 });
 
@@ -27,7 +56,7 @@ export async function requestEmailCode(input: {
   await EmailVerification.findOneAndUpdate({ email }, {
     email,
     fullName: input.fullName.trim(),
-    dateOfBirth: new Date(input.dateOfBirth),
+    dateOfBirth: verifiedDob,
     passwordHash,
     otpHash: hashCode(code).toString('hex'),
     expiresAt: new Date(now.getTime() + 10 * 60_000),
