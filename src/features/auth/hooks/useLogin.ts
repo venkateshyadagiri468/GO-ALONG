@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useAuthFlow } from '../context/AuthFlowContext';
 import { loginUser } from '../services/auth.service';
-import { AuthServiceError, type AuthUser } from '../types/auth.types';
+import type { AuthUser } from '../types/auth.types';
 import { validateEmail, validateLoginPassword } from '../utils/validators';
 
 interface UseLoginProps {
@@ -10,30 +10,22 @@ interface UseLoginProps {
 }
 
 export function useLogin({ onSuccess }: UseLoginProps) {
-  const {
-    setAuthSession,
-    setSignupDraft,
-    setVerificationOrigin,
-    startVerificationCooldown,
-  } = useAuthFlow();
+  const { setAuthSession } = useAuthFlow();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [needsVerification, setNeedsVerification] = useState(false);
 
   const updateEmail = (value: string) => {
     setEmail(value);
     setError('');
-    setNeedsVerification(false);
   };
 
   const updatePassword = (value: string) => {
     setPassword(value);
     setError('');
-    setNeedsVerification(false);
   };
 
   const validate = (): boolean => {
@@ -62,7 +54,6 @@ export function useLogin({ onSuccess }: UseLoginProps) {
     try {
       setIsSubmitting(true);
       setError('');
-      setNeedsVerification(false);
 
       const session = await loginUser({
         email: cleanEmail,
@@ -72,29 +63,12 @@ export function useLogin({ onSuccess }: UseLoginProps) {
       setAuthSession(session.token, session.user);
       onSuccess(session.user);
     } catch (err) {
-      if (err instanceof AuthServiceError && err.code === 'EMAIL_UNVERIFIED') {
-        setNeedsVerification(true);
-        setError(err.message);
-        return;
-      }
-
       const message =
         err instanceof Error ? err.message : 'Invalid email or password.';
       setError(message);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const prepareUnverifiedVerification = () => {
-    setSignupDraft('', email.trim().toLowerCase(), '');
-    setVerificationOrigin('login');
-    startVerificationCooldown();
-  };
-
-  const previewInvalidCredentials = () => {
-    setNeedsVerification(false);
-    setError('Invalid email or password. Please check your credentials and try again.');
   };
 
   const togglePasswordVisibility = () => {
@@ -107,12 +81,9 @@ export function useLogin({ onSuccess }: UseLoginProps) {
     showPassword,
     isSubmitting,
     error,
-    needsVerification,
     updateEmail,
     updatePassword,
     togglePasswordVisibility,
     submit,
-    prepareUnverifiedVerification,
-    previewInvalidCredentials,
   };
 }

@@ -1,8 +1,8 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
+import { V3_COLORS } from '@/theme/v3Tokens';
 
 interface CircularBackButtonProps {
   onPress: () => void;
@@ -18,7 +18,7 @@ export function CircularBackButton({
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.8}
-      style={styles.button}
+      className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
@@ -26,18 +26,4 @@ export function CircularBackButton({
     </TouchableOpacity>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    width: 40,
-    height: 40,
-    borderRadius: V3_RADII.pill,
-    backgroundColor: V3_COLORS.surface,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...V3_SHADOWS.subtleCard,
-  },
-});
 

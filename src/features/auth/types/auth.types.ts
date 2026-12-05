@@ -41,11 +41,9 @@ export interface AuthSessionResponse {
   user: AuthUser;
 }
 
-export type VerificationOrigin = 'signup' | 'login';
-
 export class AuthServiceError extends Error {
   status: number;
-  code?: 'INVALID_CREDENTIALS' | 'EMAIL_UNVERIFIED' | 'EMAIL_EXISTS' | 'RATE_LIMITED' | 'OTP_INVALID' | 'SERVER_ERROR';
+  code?: 'INVALID_CREDENTIALS' | 'EMAIL_EXISTS' | 'RATE_LIMITED' | 'OTP_INVALID' | 'SERVER_ERROR';
 
   constructor(
     message: string,

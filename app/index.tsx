@@ -4,7 +4,6 @@ import {
   Platform,
   ScrollView,
   StatusBar as RNStatusBar,
-  StyleSheet,
   Text,
   View,
   useWindowDimensions,
@@ -15,7 +14,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoAlongMark } from '@/components/v3/GoAlongMark';
 import { PillButton } from '@/components/v3/PillButton';
-import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
 
 export default function Index() {
   const router = useRouter();
@@ -39,72 +37,63 @@ export default function Index() {
   };
 
   return (
-    <View style={styles.root}>
+    <View className="flex-1 bg-canvas">
       <StatusBar style="dark" />
 
       <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, 20) },
-        ]}
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 20) }}
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
         {/* Top Hero Image Section */}
-        <View style={[styles.heroContainer, { height: heroHeight }]}>
+        <View className="relative w-full overflow-hidden bg-[#DCE3EC]" style={{ height: heroHeight }}>
           <Image
             source={require('../assets/images/hero-community.jpg')}
-            style={styles.heroImage}
+            className="h-full w-full"
             resizeMode="cover"
           />
 
           {/* Floating GoAlong Brand Pill */}
-          <View style={[styles.brandPill, { top: pillTopOffset }]}>
+          <View className="absolute left-[22px] h-[38px] flex-row items-center rounded-full bg-surface pl-[13px] pr-4 shadow-md" style={{ top: pillTopOffset }}>
             <GoAlongMark />
           </View>
 
           {/* Subtle Convex Upward Curve Masking Bottom of Hero */}
-          <View style={styles.curveClip} pointerEvents="none">
+          <View className="absolute bottom-0 left-0 right-0 h-[14px] items-center overflow-hidden" pointerEvents="none">
             <View
-              style={[
-                styles.curveCircle,
-                {
-                  width: archDiameter,
-                  height: archDiameter,
-                  borderRadius: archDiameter / 2,
-                },
-              ]}
+              className="absolute top-0 bg-canvas"
+              style={{ width: archDiameter, height: archDiameter, borderRadius: archDiameter / 2 }}
             />
           </View>
         </View>
 
         {/* Clean White Transition Space + Full-Width Subtle Hairline Divider */}
-        <View style={styles.transitionBand} />
-        <View style={styles.hairlineDivider} />
+        <View className="h-[14px] bg-canvas" />
+        <View className="h-px w-full bg-hairline" />
 
         {/* Lower Editorial Headline, Subtitle, CTAs & Trust Caption */}
-        <View style={styles.bodyContainer}>
-          <View style={styles.copyBlock}>
-            <Text style={styles.headline}>
+        <View className="flex-1 justify-between bg-canvas px-6 pt-[14px]">
+          <View className="mb-6">
+            <Text className="text-[32px] font-extrabold leading-[37px] tracking-[-0.7px] text-ink-primary">
               Good moments{'\n'}are better together.
             </Text>
-            <Text style={styles.subtitle}>
+            <Text className="mt-3 text-[15.5px] leading-[22px] text-ink-secondary">
               Find someone to talk to, explore with, or{'\n'}simply share the moment.
             </Text>
           </View>
 
-          <View style={styles.actionsBlock}>
+          <View className="pt-2">
             <PillButton label="Get Started" onPress={handleGetStarted} variant="primary" />
 
             <PillButton
               label="I already have an account"
               onPress={handleLogin}
               variant="secondary"
-              style={styles.secondarySpacer}
+              className="mt-3"
             />
 
-            <Text style={styles.footerCaption}>
+            <Text className="mt-[14px] text-center text-xs leading-4 text-ink-muted">
               Adults 18+ · Respectful, non-dating companionship
             </Text>
           </View>
@@ -114,97 +103,3 @@ export default function Index() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: V3_COLORS.canvas,
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  heroContainer: {
-    width: '100%',
-    position: 'relative',
-    overflow: 'hidden',
-    backgroundColor: '#DCE3EC',
-  },
-  heroImage: {
-    width: '100%',
-    height: '100%',
-  },
-  brandPill: {
-    position: 'absolute',
-    left: 22,
-    height: 38,
-    paddingLeft: 13,
-    paddingRight: 16,
-    borderRadius: V3_RADII.pill,
-    backgroundColor: V3_COLORS.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    ...V3_SHADOWS.floatingPill,
-  },
-  curveClip: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 14,
-    overflow: 'hidden',
-    alignItems: 'center',
-  },
-  curveCircle: {
-    position: 'absolute',
-    top: 0,
-    backgroundColor: V3_COLORS.canvas,
-  },
-  transitionBand: {
-    height: 14,
-    backgroundColor: V3_COLORS.canvas,
-  },
-  hairlineDivider: {
-    width: '100%',
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: V3_COLORS.hairline,
-  },
-  bodyContainer: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 14,
-    backgroundColor: V3_COLORS.canvas,
-  },
-  copyBlock: {
-    marginBottom: 24,
-  },
-  headline: {
-    fontSize: 32,
-    lineHeight: 37,
-    fontWeight: '800',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.7,
-  },
-  subtitle: {
-    marginTop: 12,
-    fontSize: 15.5,
-    lineHeight: 22,
-    fontWeight: '400',
-    color: V3_COLORS.inkSecondary,
-  },
-  actionsBlock: {
-    paddingTop: 8,
-  },
-  secondarySpacer: {
-    marginTop: 12,
-  },
-  footerCaption: {
-    marginTop: 14,
-    textAlign: 'center',
-    fontSize: 12,
-    lineHeight: 16,
-    color: V3_COLORS.inkMuted,
-  },
-});

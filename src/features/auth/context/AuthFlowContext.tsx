@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useState } from 'react';
 
 import { API_CONFIG } from '@/config/api';
 
-import type { AuthUser, DobFields, VerificationOrigin } from '../types/auth.types';
+import type { AuthUser, DobFields } from '../types/auth.types';
 
 interface AuthFlowContextValue {
   dobFields: DobFields;
@@ -10,14 +10,12 @@ interface AuthFlowContextValue {
   fullName: string;
   pendingEmail: string;
   pendingPassword: string;
-  verificationOrigin: VerificationOrigin;
   resendAvailableAt: number;
   tempAccessToken: string | null;
   authenticatedUser: AuthUser | null;
   setDobData: (fields: DobFields, dobIso: string) => void;
   setSignupDraft: (fullName: string, email: string, password: string) => void;
   startVerificationCooldown: () => void;
-  setVerificationOrigin: (origin: VerificationOrigin) => void;
   setAuthSession: (token: string, user: AuthUser) => void;
   resetOnboardingDraft: () => void;
   clearAuthSession: () => void;
@@ -37,7 +35,6 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
   const [fullName, setFullName] = useState('');
   const [pendingEmail, setPendingEmail] = useState('');
   const [pendingPassword, setPendingPassword] = useState('');
-  const [verificationOrigin, setVerificationOrigin] = useState<VerificationOrigin>('signup');
   const [resendAvailableAt, setResendAvailableAt] = useState(0);
   const [tempAccessToken, setTempAccessToken] = useState<string | null>(null);
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(null);
@@ -72,7 +69,6 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
     setFullName('');
     setPendingEmail('');
     setPendingPassword('');
-    setVerificationOrigin('signup');
     setResendAvailableAt(0);
   }, []);
 
@@ -89,14 +85,12 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
         fullName,
         pendingEmail,
         pendingPassword,
-        verificationOrigin,
         resendAvailableAt,
         tempAccessToken,
         authenticatedUser,
         setDobData,
         setSignupDraft,
         startVerificationCooldown,
-        setVerificationOrigin,
         setAuthSession,
         resetOnboardingDraft,
         clearAuthSession,

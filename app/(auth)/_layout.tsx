@@ -7,6 +7,7 @@ export default function AuthLayout() {
     <AuthFlowProvider>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="login/index" />
+        <Stack.Screen name="reset-password" />
         <Stack.Screen name="register/index" />
         <Stack.Screen name="register/signup" />
         <Stack.Screen name="register/verify-email" />

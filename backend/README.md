@@ -23,7 +23,10 @@ All request and response bodies are JSON except the profile photo upload. Valida
 
 ## Forgot password
 
-1. `POST /api/auth/forgot-password` with `{ "email" }`. If the account exists, emails a six-digit reset code. The response is intentionally the same for known and unknown email addresses.
-2. `POST /api/auth/reset-password` with `{ "email", "code", "newPassword" }`. The code expires in 10 minutes, allows up to five attempts, and the new password must be at least 8 characters. The response confirms the reset; the user can then log in with the new password.
+1. `POST /api/auth/forgot-password` with `{ "email" }`. If the account exists, emails a reset link with a random one-time token. The response is intentionally the same for known and unknown email addresses.
+2. The link opens `PASSWORD_RESET_URL` with `?token=...`. The Expo app should route the `reset-password` path to a screen where the user enters a new password.
+3. `POST /api/auth/reset-password` with `{ "token", "newPassword" }`. The token expires in 30 minutes and can be used once; the new password must be at least 8 characters. The response confirms the reset, after which the user can log in with the new password.
+
+The default reset URL uses the Expo scheme `goalong://reset-password`. For a deployed app, configure the matching deep link/universal link and set `PASSWORD_RESET_URL` in the backend environment. The reset screen must read the `token` query parameter and submit it to the reset endpoint.
 
 Profile images are stored locally in `backend/uploads` for development, and that directory is git-ignored. For production, replace local storage with a persistent object store. For a physical device, use your computer's LAN IP instead of `localhost` as the API base URL.

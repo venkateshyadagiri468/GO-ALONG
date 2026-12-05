@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  ActivityIndicator,
-  StyleProp,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  ViewStyle,
-} from 'react-native';
-
-import { V3_COLORS, V3_RADII, V3_SHADOWS } from '@/theme/v3Tokens';
+import { ActivityIndicator, Text, TouchableOpacity } from 'react-native';
 
 interface PillButtonProps {
   label: string;
@@ -16,7 +7,7 @@ interface PillButtonProps {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
   loading?: boolean;
-  style?: StyleProp<ViewStyle>;
+  className?: string;
   accessibilityLabel?: string;
 }
 
@@ -30,7 +21,7 @@ export function PillButton({
   variant = 'primary',
   disabled = false,
   loading = false,
-  style,
+  className,
   accessibilityLabel,
 }: PillButtonProps) {
   const isPrimary = variant === 'primary';
@@ -41,50 +32,17 @@ export function PillButton({
       onPress={onPress}
       disabled={isDisabled}
       activeOpacity={0.86}
-      style={[
-        styles.base,
-        isPrimary ? styles.primary : styles.secondary,
-        isDisabled && styles.disabled,
-        style,
-      ]}
+      className={`h-[54px] w-full flex-row items-center justify-center rounded-full ${isPrimary ? 'bg-brand-orange' : 'border border-border bg-surface shadow-sm'} ${isDisabled ? 'opacity-50' : ''} ${className || ''}`}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={V3_COLORS.inkPrimary} />
+        <ActivityIndicator size="small" color="#182235" />
       ) : (
-        <Text style={styles.label}>{label}</Text>
+        <Text className="text-base font-bold tracking-[-0.1px] text-ink-primary">{label}</Text>
       )}
     </TouchableOpacity>
   );
 }
-
-const styles = StyleSheet.create({
-  base: {
-    width: '100%',
-    height: 54,
-    borderRadius: V3_RADII.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primary: {
-    backgroundColor: V3_COLORS.brandOrange,
-  },
-  secondary: {
-    backgroundColor: V3_COLORS.surface,
-    borderWidth: 1,
-    borderColor: V3_COLORS.border,
-    ...V3_SHADOWS.subtleCard,
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.1,
-  },
-});
 

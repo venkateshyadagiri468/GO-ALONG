@@ -21,7 +21,7 @@ export async function sendVerificationCode(email: string, name: string, code: st
   });
 }
 
-export async function sendPasswordResetCode(email: string, name: string, code: string): Promise<void> {
+export async function sendPasswordResetLink(email: string, name: string, resetUrl: string): Promise<void> {
   if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS || !env.SMTP_FROM) {
     throw new Error('Email delivery is not configured. Set SMTP_HOST, SMTP_USER, SMTP_PASS, and SMTP_FROM.');
   }
@@ -37,6 +37,6 @@ export async function sendPasswordResetCode(email: string, name: string, code: s
     from: env.SMTP_FROM,
     to: email,
     subject: 'Reset your password',
-    text: `Hi ${name}, your password reset code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
+    text: `Hi ${name}, use this link to reset your password. It expires in 30 minutes and can only be used once:\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
   });
 }

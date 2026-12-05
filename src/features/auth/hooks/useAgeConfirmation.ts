@@ -74,15 +74,6 @@ export function useAgeConfirmation({ onSuccess }: UseAgeConfirmationProps) {
     onSuccess();
   };
 
-  const previewUnderageState = () => {
-    const currentYear = new Date().getUTCFullYear();
-    setDay('14');
-    setMonth('08');
-    setYear(String(currentYear - 16));
-    setConfirmedAdult(false);
-    setSubmitAttemptError('');
-  };
-
   const displayError = dobResult.error || submitAttemptError;
 
   return {
@@ -98,7 +89,6 @@ export function useAgeConfirmation({ onSuccess }: UseAgeConfirmationProps) {
     updateYear,
     toggleConfirmed,
     submit,
-    previewUnderageState,
   };
 }
 

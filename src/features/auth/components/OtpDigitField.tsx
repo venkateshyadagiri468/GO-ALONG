@@ -1,7 +1,5 @@
 import React, { useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-
-import { V3_COLORS, V3_RADII } from '@/theme/v3Tokens';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { AUTH_RULES, normalizeOtpInput } from '../utils/validators';
 
@@ -27,10 +25,10 @@ export function OtpDigitField({ value, onChange }: OtpDigitFieldProps) {
   return (
     <Pressable
       onPress={() => inputRef.current?.focus()}
-      style={styles.wrapper}
+      className="relative h-[58px] w-full"
       accessible={false}
     >
-      <View style={styles.boxesRow} pointerEvents="none">
+      <View className="flex-1 flex-row gap-2" pointerEvents="none">
         {Array.from({ length: AUTH_RULES.otpLength }).map((_, idx) => {
           const digit = value[idx] ?? '';
           const isCurrentBox = focused && idx === activeIndex;
@@ -39,13 +37,9 @@ export function OtpDigitField({ value, onChange }: OtpDigitFieldProps) {
           return (
             <View
               key={idx}
-              style={[
-                styles.box,
-                isFilled && styles.boxFilled,
-                isCurrentBox && styles.boxActive,
-              ]}
+              className={`h-[58px] flex-1 items-center justify-center rounded-[14px] border bg-surface ${isCurrentBox ? 'border-[1.6px] border-ink-primary' : isFilled ? 'border-ink-subtle' : 'border-border'}`}
             >
-              <Text style={styles.digitText}>{digit}</Text>
+              <Text className="text-[22px] font-bold text-ink-primary">{digit}</Text>
             </View>
           );
         })}
@@ -61,7 +55,7 @@ export function OtpDigitField({ value, onChange }: OtpDigitFieldProps) {
         autoComplete="one-time-code"
         caretHidden
         selectionColor="transparent"
-        style={styles.overlayInput}
+        className="absolute inset-0 z-10 bg-transparent text-[22px] text-transparent"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityLabel="6-digit verification code"
@@ -70,50 +64,4 @@ export function OtpDigitField({ value, onChange }: OtpDigitFieldProps) {
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    position: 'relative',
-    width: '100%',
-    height: 58,
-  },
-  boxesRow: {
-    flex: 1,
-    flexDirection: 'row',
-    gap: 8,
-  },
-  box: {
-    flex: 1,
-    height: 58,
-    borderRadius: V3_RADII.otpCell,
-    borderWidth: 1.2,
-    borderColor: V3_COLORS.border,
-    backgroundColor: V3_COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  boxFilled: {
-    borderColor: '#94A3B8',
-  },
-  boxActive: {
-    borderWidth: 1.6,
-    borderColor: V3_COLORS.inkPrimary,
-  },
-  digitText: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-  },
-  overlayInput: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    zIndex: 10,
-    color: 'transparent',
-    backgroundColor: 'transparent',
-    fontSize: 22,
-  },
-});
 

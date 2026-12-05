@@ -1,14 +1,18 @@
-import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { EmailVerification } from '../models/email-verification.model.js';
 import { PasswordReset } from '../models/password-reset.model.js';
 import { User } from '../models/user.model.js';
 import { env } from '../config/env.js';
-import { sendPasswordResetCode, sendVerificationCode } from './email.service.js';
+import { sendPasswordResetLink, sendVerificationCode } from './email.service.js';
 import { createAccessToken } from '../utils/jwt.js';
 
 function hashCode(code: string): Buffer {
   return createHash('sha256').update(`${env.JWT_SECRET}:${code}`).digest();
+}
+
+function hashResetToken(token: string): string {
+  return createHash('sha256').update(`${env.JWT_SECRET}:${token}`).digest('hex');
 }
 
 function assertAtLeast18(dobIso: string): Date {
@@ -111,7 +115,7 @@ export async function login(emailInput: string, password: string): Promise<{ tok
   return { token: createAccessToken(user.id), user: publicUser(user) };
 }
 
-export async function requestPasswordResetCode(emailInput: string): Promise<void> {
+export async function requestPasswordResetLink(emailInput: string): Promise<void> {
   const email = emailInput.toLowerCase().trim();
   const user = await User.findOne({ email }).select('fullName');
   // Keep the same response for known and unknown addresses to avoid account discovery.
@@ -120,46 +124,36 @@ export async function requestPasswordResetCode(emailInput: string): Promise<void
   const pending = await PasswordReset.findOne({ email });
   if (pending && Date.now() - pending.lastSentAt.getTime() < 60_000) return;
 
-  const code = randomInt(100000, 1000000).toString();
+  const token = randomBytes(32).toString('hex');
   const now = new Date();
   await PasswordReset.findOneAndUpdate({ email }, {
     email,
-    codeHash: hashCode(code).toString('hex'),
-    expiresAt: new Date(now.getTime() + 10 * 60_000),
+    tokenHash: hashResetToken(token),
+    expiresAt: new Date(now.getTime() + 30 * 60_000),
     lastSentAt: now,
-    attempts: 0,
   }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true });
 
   try {
-    await sendPasswordResetCode(email, user.fullName, code);
+    const resetUrl = new URL(env.PASSWORD_RESET_URL);
+    resetUrl.searchParams.set('token', token);
+    await sendPasswordResetLink(email, user.fullName, resetUrl.toString());
   } catch (error) {
     await PasswordReset.deleteOne({ email });
     throw error;
   }
 }
 
-export async function resetPassword(emailInput: string, code: string, newPassword: string): Promise<void> {
-  const email = emailInput.toLowerCase().trim();
-  const pending = await PasswordReset.findOne({ email });
-  if (!pending || pending.expiresAt.getTime() <= Date.now()) {
-    throw Object.assign(new Error('Reset code is invalid or expired'), { status: 400 });
-  }
-  if (pending.attempts >= 5) {
-    await PasswordReset.deleteOne({ _id: pending._id });
-    throw Object.assign(new Error('Too many attempts. Request a new code.'), { status: 429 });
-  }
-
-  const expected = Buffer.from(pending.codeHash, 'hex');
-  const actual = hashCode(code);
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
-    pending.attempts += 1;
-    await pending.save();
-    throw Object.assign(new Error('Reset code is invalid or expired'), { status: 400 });
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const pending = await PasswordReset.findOneAndDelete({
+    tokenHash: hashResetToken(token),
+    expiresAt: { $gt: new Date() },
+  });
+  if (!pending) {
+    throw Object.assign(new Error('Reset link is invalid or expired'), { status: 400 });
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
-  const result = await User.updateOne({ email }, { $set: { passwordHash } });
-  await PasswordReset.deleteOne({ _id: pending._id });
+  const result = await User.updateOne({ email: pending.email }, { $set: { passwordHash } });
   if (result.matchedCount === 0) {
     throw Object.assign(new Error('Account not found'), { status: 404 });
   }

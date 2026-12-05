@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { PillButton } from '@/components/v3/PillButton';
-import { V3_COLORS, V3_RADII } from '@/theme/v3Tokens';
+import { V3_COLORS } from '@/theme/v3Tokens';
 
 import { AuthScreenScaffold } from './components/AuthScreenScaffold';
 import { FormField } from './components/FormField';
@@ -46,21 +46,21 @@ export default function SignUpScreen({
     <AuthScreenScaffold
       header={<OnboardingHeader step={2} totalSteps={4} onBack={onBack} />}
     >
-      <Text style={styles.title}>Create your account</Text>
-      <Text style={styles.subtitle}>
+      <Text className="text-[27px] font-extrabold leading-[33px] tracking-[-0.5px] text-ink-primary">Create your account</Text>
+      <Text className="mb-[22px] mt-2 text-[14.5px] leading-[21px] text-ink-secondary">
         Join with email and password. You'll verify your email next.
       </Text>
 
       {error ? (
-        <View style={styles.errorBanner}>
+        <View className="mb-4 flex-row items-center rounded-[14px] border border-error-border bg-error-bg px-3 py-2.5">
           <Ionicons name="alert-circle-outline" size={18} color={V3_COLORS.errorText} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text className="ml-2 flex-1 text-[13px] leading-[18px] text-error-text">{error}</Text>
         </View>
       ) : null}
 
       <FormField
         label="Full name"
-        placeholder="Aarav Sharma"
+        placeholder="Your full name"
         value={fullName}
         onChangeText={updateFullName}
         autoCapitalize="words"
@@ -69,7 +69,7 @@ export default function SignUpScreen({
       <FormField
         label="Email address"
         leftIcon="mail-outline"
-        placeholder="aarav.sharma@gmail.com"
+        placeholder="you@example.com"
         value={email}
         onChangeText={updateEmail}
         keyboardType="email-address"
@@ -88,11 +88,11 @@ export default function SignUpScreen({
       />
 
       {/* Terms of Service & Privacy Policy Agreement */}
-      <View style={styles.termsRow}>
+      <View className="mb-5 mt-1 flex-row items-start">
         <TouchableOpacity
           onPress={toggleAgreedTerms}
           activeOpacity={0.8}
-          style={[styles.checkbox, agreedTerms && styles.checkboxChecked]}
+          className={`mr-[11px] mt-px h-[22px] w-[22px] items-center justify-center rounded-[6px] border-[1.5px] ${agreedTerms ? 'border-ink-primary bg-ink-primary' : 'border-ink-subtle bg-surface'}`}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: agreedTerms }}
           accessibilityLabel="Agree to Terms of Service and Privacy Policy"
@@ -100,17 +100,17 @@ export default function SignUpScreen({
           {agreedTerms ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
         </TouchableOpacity>
 
-        <Text style={styles.termsText}>
+        <Text className="flex-1 text-[13.5px] leading-5 text-ink-secondary">
           I agree to GoAlong's{' '}
           <Text
-            style={styles.legalLink}
+            className="font-bold text-ink-primary"
             onPress={() => setLegalModalSection('terms')}
           >
             Terms of Service
           </Text>{' '}
           and{' '}
           <Text
-            style={styles.legalLink}
+            className="font-bold text-ink-primary"
             onPress={() => setLegalModalSection('privacy')}
           >
             Privacy Policy
@@ -126,10 +126,10 @@ export default function SignUpScreen({
         loading={isSubmitting}
       />
 
-      <View style={styles.footerRow}>
-        <Text style={styles.footerText}>Already have an account? </Text>
+      <View className="mt-5 flex-row items-center justify-center">
+        <Text className="text-sm text-ink-secondary">Already have an account? </Text>
         <TouchableOpacity onPress={onNavigateToLogin} activeOpacity={0.7}>
-          <Text style={styles.footerLink}>Sign In</Text>
+          <Text className="text-sm font-bold text-ink-primary">Sign In</Text>
         </TouchableOpacity>
       </View>
 
@@ -142,85 +142,4 @@ export default function SignUpScreen({
   );
 }
 
-const styles = StyleSheet.create({
-  title: {
-    fontSize: 27,
-    lineHeight: 33,
-    fontWeight: '800',
-    color: V3_COLORS.inkPrimary,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 14.5,
-    lineHeight: 21,
-    color: V3_COLORS.inkSecondary,
-    marginBottom: 22,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: V3_COLORS.errorBg,
-    borderWidth: 1,
-    borderColor: V3_COLORS.errorBorder,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 16,
-  },
-  errorText: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 13,
-    lineHeight: 18,
-    color: V3_COLORS.errorText,
-  },
-  termsRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginTop: 4,
-    marginBottom: 22,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: V3_RADII.checkbox,
-    borderWidth: 1.5,
-    borderColor: V3_COLORS.inkSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 11,
-    marginTop: 1,
-    backgroundColor: V3_COLORS.surface,
-  },
-  checkboxChecked: {
-    backgroundColor: V3_COLORS.inkPrimary,
-    borderColor: V3_COLORS.inkPrimary,
-  },
-  termsText: {
-    flex: 1,
-    fontSize: 13.5,
-    lineHeight: 20,
-    color: V3_COLORS.inkSecondary,
-  },
-  legalLink: {
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-  },
-  footerRow: {
-    marginTop: 20,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 14,
-    color: V3_COLORS.inkSecondary,
-  },
-  footerLink: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: V3_COLORS.inkPrimary,
-  },
-});
 
