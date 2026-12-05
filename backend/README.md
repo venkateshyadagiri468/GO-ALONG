@@ -21,4 +21,9 @@ All request and response bodies are JSON except the profile photo upload. Valida
 4. `PUT /api/profile/onboarding` with `{ "displayName", "city", "preferredLanguages": [], "interests": [], "sessionPreferences": [], "intro" }`. Saves profile data and sets `onboardingComplete`.
 5. `POST /api/auth/login` with `{ "email", "password" }`. Returns `{ "token", "user" }`. `GET /api/profile/me` returns the current user's profile.
 
+## Forgot password
+
+1. `POST /api/auth/forgot-password` with `{ "email" }`. If the account exists, emails a six-digit reset code. The response is intentionally the same for known and unknown email addresses.
+2. `POST /api/auth/reset-password` with `{ "email", "code", "newPassword" }`. The code expires in 10 minutes, allows up to five attempts, and the new password must be at least 8 characters. The response confirms the reset; the user can then log in with the new password.
+
 Profile images are stored locally in `backend/uploads` for development, and that directory is git-ignored. For production, replace local storage with a persistent object store. For a physical device, use your computer's LAN IP instead of `localhost` as the API base URL.
