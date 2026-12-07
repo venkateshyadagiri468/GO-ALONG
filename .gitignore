@@ -2,6 +2,8 @@
 
 # dependencies
 node_modules/
+backend/uploads/
+backend/dist/
 
 # Expo
 .expo/
@@ -31,7 +33,10 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
+.env.*
 .env*.local
+!.env.example
 
 # typescript
 *.tsbuildinfo
