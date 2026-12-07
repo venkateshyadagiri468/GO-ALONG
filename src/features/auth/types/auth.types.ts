@@ -58,6 +58,19 @@ export interface OnboardingProfileResponse {
   user: AuthUser;
 }
 
+export interface LocationSuggestion {
+  id: string;
+  label: string;
+  area: string;
+  city: string;
+  region: string;
+  country: string;
+  countryCode: string;
+  latitude: number;
+  longitude: number;
+  resultType: string;
+}
+
 export interface ProfilePhotoUploadResponse {
   profileImageUrl: string;
   user: AuthUser;

@@ -8,6 +8,7 @@ import { V3_COLORS } from '@/theme/v3Tokens';
 import { AuthError } from './components/AuthError';
 import { AuthScreenScaffold } from './components/AuthScreenScaffold';
 import { ChipGroup } from './components/ChipGroup';
+import { CitySearchField } from './components/CitySearchField';
 import { FormField } from './components/FormField';
 import { OnboardingHeader } from './components/OnboardingHeader';
 import { ProfileAvatarPicker } from './components/ProfileAvatarPicker';
@@ -89,28 +90,21 @@ export default function ProfileSetupScreen({
             </View>
           </View>
 
-          {/* Display Name & City Two-Column Row */}
-          <View className="mb-3.5 flex-row gap-3">
-            <FormField
-              label="Display name"
-              placeholder="Aarav S."
-              value={displayName}
-              onChangeText={updateDisplayName}
-              autoCapitalize="words"
-              maxLength={PROFILE_RULES.maxDisplayNameLength}
-              containerClassName="flex-1"
-            />
+          <FormField
+            label="Display name"
+            placeholder="Aarav S."
+            value={displayName}
+            onChangeText={updateDisplayName}
+            autoCapitalize="words"
+            maxLength={PROFILE_RULES.maxDisplayNameLength}
+          />
 
-            <FormField
-              label="City"
-              placeholder="Hyderabad"
-              value={city}
-              onChangeText={updateCity}
-              autoCapitalize="words"
-              maxLength={PROFILE_RULES.maxCityLength}
-              containerClassName="flex-1"
-            />
-          </View>
+          <CitySearchField
+            value={city}
+            onChangeText={updateCity}
+            onSelect={(suggestion) => updateCity(suggestion.label)}
+            maxLength={PROFILE_RULES.maxCityLength}
+          />
 
           <ChipGroup
             label="Preferred languages"

@@ -11,6 +11,7 @@ const envSchema = z.object({
   REFRESH_TOKEN_ABSOLUTE_TTL_DAYS: z.coerce.number().int().positive().default(90),
   CORS_ORIGIN: z.string().default('http://localhost:8081'),
   PASSWORD_RESET_URL: z.string().default('http://localhost:8081/reset-password'),
+  GEOAPIFY_API_KEY: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
