@@ -1,8 +1,13 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
 import { API_CONFIG } from '@/config/api';
 
 import type { AuthUser, DobFields } from '../types/auth.types';
+import {
+  logoutAuthSession,
+  persistAuthSession,
+  restoreAuthSession,
+} from '../services/auth.service';
 
 interface AuthFlowContextValue {
   dobFields: DobFields;
@@ -11,12 +16,13 @@ interface AuthFlowContextValue {
   pendingEmail: string;
   pendingPassword: string;
   resendAvailableAt: number;
-  tempAccessToken: string | null;
+  accessToken: string | null;
   authenticatedUser: AuthUser | null;
+  isSessionReady: boolean;
   setDobData: (fields: DobFields, dobIso: string) => void;
   setSignupDraft: (fullName: string, email: string, password: string) => void;
   startVerificationCooldown: () => void;
-  setAuthSession: (token: string, user: AuthUser) => void;
+  setAuthSession: (session: { accessToken?: string; refreshToken?: string; user: AuthUser }) => Promise<void>;
   updateAuthenticatedUser: (user: AuthUser) => void;
   resetOnboardingDraft: () => void;
   clearAuthSession: () => void;
@@ -27,8 +33,8 @@ const AuthFlowContext = createContext<AuthFlowContextValue | undefined>(undefine
 const EMPTY_DOB: DobFields = { day: '', month: '', year: '' };
 
 /**
- * In-memory state container shared strictly across `(auth)` routes.
- * Sensitive DOB and temporary verification tokens never touch URL query params or plain storage.
+ * Holds the current user and short-lived access token in memory. Native refresh tokens
+ * are stored in SecureStore; web sessions use HttpOnly cookies managed by the browser.
  */
 export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
   const [dobFields, setDobFields] = useState<DobFields>(EMPTY_DOB);
@@ -37,8 +43,28 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
   const [pendingEmail, setPendingEmail] = useState('');
   const [pendingPassword, setPendingPassword] = useState('');
   const [resendAvailableAt, setResendAvailableAt] = useState(0);
-  const [tempAccessToken, setTempAccessToken] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [authenticatedUser, setAuthenticatedUser] = useState<AuthUser | null>(null);
+  const [isSessionReady, setIsSessionReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    restoreAuthSession()
+      .then((session) => {
+        if (!active || !session) return;
+        setAccessToken(session.accessToken ?? null);
+        setAuthenticatedUser(session.user);
+        setFullName(session.user.fullName ?? '');
+        setPendingEmail(session.user.email);
+      })
+      .catch(() => {
+        // A network outage should not erase the protected refresh token; later API requests can retry.
+      })
+      .finally(() => {
+        if (active) setIsSessionReady(true);
+      });
+    return () => { active = false; };
+  }, []);
 
   const setDobData = useCallback((fields: DobFields, iso: string) => {
     setDobFields(fields);
@@ -55,9 +81,12 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
     setResendAvailableAt(Date.now() + API_CONFIG.otpCooldownSeconds * 1000);
   }, []);
 
-  const setAuthSession = useCallback((token: string, user: AuthUser) => {
-    setTempAccessToken(token);
-    setAuthenticatedUser(user);
+  const setAuthSession = useCallback(async (session: { accessToken?: string; refreshToken?: string; user: AuthUser }) => {
+    await persistAuthSession(session);
+    setAccessToken(session.accessToken ?? null);
+    setAuthenticatedUser(session.user);
+    setFullName(session.user.fullName ?? '');
+    setPendingEmail(session.user.email);
     // Purge sensitive signup data immediately once OTP verification succeeds
     setDobIso(null);
     setDobFields(EMPTY_DOB);
@@ -78,8 +107,9 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearAuthSession = useCallback(() => {
-    setTempAccessToken(null);
+    setAccessToken(null);
     setAuthenticatedUser(null);
+    void logoutAuthSession();
   }, []);
 
   return (
@@ -91,8 +121,9 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
         pendingEmail,
         pendingPassword,
         resendAvailableAt,
-        tempAccessToken,
+        accessToken,
         authenticatedUser,
+        isSessionReady,
         setDobData,
         setSignupDraft,
         startVerificationCooldown,

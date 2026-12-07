@@ -13,13 +13,16 @@ Separate Express/TypeScript API for the Expo app. MongoDB credentials and JWT se
 
 ## Account flow
 
-All request and response bodies are JSON except the profile photo upload. Validation errors return HTTP 400. The API never returns password hashes or OTPs.
+All request and response bodies are JSON except the profile photo upload. Validation errors return HTTP 400. The API never returns password hashes, refresh-token hashes, or OTPs.
+
+Access tokens expire after 15 minutes. Refresh tokens rotate on each refresh and last up to 30 days, with a 90-day maximum session lifetime. Reuse of a rotated refresh token revokes that session family. On web, set `X-Client-Platform: web`; the backend sets HttpOnly, SameSite=Lax access and refresh cookies, and the browser sends them with credentialed requests. On iOS/Android, send `X-Client-Platform: native`; the API returns access/refresh tokens, the app keeps the access token in memory and stores only the refresh token in Expo SecureStore. Production cookies are Secure when `NODE_ENV=production`.
 
 1. `POST /api/auth/request-code` with `{ "fullName", "dateOfBirth": "YYYY-MM-DD", "email", "password" }`. Password must be at least 8 characters. Sends a six-digit OTP that expires in 10 minutes; wait 60 seconds before requesting another.
-2. `POST /api/auth/verify-code` with `{ "email", "code": "123456" }`. Allows at most five attempts. Returns `{ "token", "user" }` after creating the verified account.
-3. Send `Authorization: Bearer <token>` to the profile endpoints. `POST /api/profile/photo` accepts multipart form data with an image field named `photo` (JPEG, PNG, or WebP, up to 5 MB). Its response contains a relative `profileImageUrl`; prefix it with the API base URL when displaying it in Expo.
-4. `PUT /api/profile/onboarding` with `{ "displayName", "city", "preferredLanguages": [], "interests": [], "sessionPreferences": [], "intro" }`. Saves profile data and sets `onboardingComplete`.
-5. `POST /api/auth/login` with `{ "email", "password" }`. Returns `{ "token", "user" }`. `GET /api/profile/me` returns the current user's profile.
+2. `POST /api/auth/verify-code` with `{ "email", "code": "123456" }`. Allows at most five attempts. Creates the account and starts an authenticated session.
+3. `POST /api/auth/refresh` rotates the session. Native clients send `{ "refreshToken" }`; web clients send their cookies. `POST /api/auth/logout` revokes the refresh-token family and clears web cookies.
+4. Authenticated profile requests use the access token as a native Bearer token, or web cookies. `POST /api/profile/photo` accepts multipart form data with an image field named `photo` (JPEG, PNG, or WebP, up to 5 MB). Its response contains a relative `profileImageUrl`; prefix it with the API base URL when displaying it in Expo.
+5. `PUT /api/profile/onboarding` with `{ "displayName", "city", "preferredLanguages": [], "interests": [], "sessionPreferences": [], "intro" }`. Saves profile data and sets `onboardingComplete`.
+6. `POST /api/auth/login` with `{ "email", "password" }` starts a session. `GET /api/profile/me` returns the current user's profile.
 
 ## Forgot password
 

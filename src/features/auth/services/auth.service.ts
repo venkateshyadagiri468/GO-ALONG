@@ -14,6 +14,7 @@ import {
   RequestCodePayload,
   VerifyCodePayload,
 } from '../types/auth.types';
+import { deleteRefreshToken, readRefreshToken, writeRefreshToken } from './session-storage';
 
 interface JsonErrorPayload {
   error?: string;
@@ -21,6 +22,72 @@ interface JsonErrorPayload {
 }
 
 const REQUEST_TIMEOUT_MS = 12_000;
+let currentAccessToken: string | null = null;
+let refreshInFlight: Promise<AuthSessionResponse | null> | null = null;
+
+export async function persistAuthSession(session: AuthSessionResponse): Promise<void> {
+  if (Platform.OS !== 'web') {
+    if (!session.refreshToken) throw new AuthServiceError('The server did not return a refresh token.', 500, 'SERVER_ERROR');
+    await writeRefreshToken(session.refreshToken);
+  }
+  currentAccessToken = session.accessToken ?? null;
+}
+
+export async function clearPersistedAuthSession(): Promise<void> {
+  currentAccessToken = null;
+  await deleteRefreshToken();
+}
+
+export async function restoreAuthSession(): Promise<AuthSessionResponse | null> {
+  if (Platform.OS !== 'web' && !(await readRefreshToken())) return null;
+  return refreshAuthSession();
+}
+
+async function refreshAuthSession(): Promise<AuthSessionResponse | null> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    const refreshToken = Platform.OS === 'web' ? null : await readRefreshToken();
+    if (Platform.OS !== 'web' && !refreshToken) return null;
+
+    try {
+      const session = await requestJson<AuthSessionResponse>(
+        '/api/auth/refresh',
+        'POST',
+        { body: refreshToken ? { refreshToken } : {}, allowRefresh: false },
+        false,
+      );
+      await persistAuthSession(session);
+      return session;
+    } catch (error) {
+      if (error instanceof AuthServiceError && error.status === 401) {
+        await clearPersistedAuthSession();
+        return null;
+      }
+      throw error;
+    }
+  })();
+
+  try {
+    return await refreshInFlight;
+  } finally {
+    refreshInFlight = null;
+  }
+}
+
+export async function logoutAuthSession(): Promise<void> {
+  currentAccessToken = null;
+  const refreshToken = Platform.OS === 'web' ? null : await readRefreshToken().catch(() => null);
+  try {
+    await requestJson('/api/auth/logout', 'POST', {
+      body: refreshToken ? { refreshToken } : {},
+      allowRefresh: false,
+    }, false);
+  } catch {
+    // Always clear the local session, even if the API is unreachable during sign-out.
+  } finally {
+    await clearPersistedAuthSession();
+  }
+}
 
 function toAuthServiceError(
   status: number,
@@ -54,7 +121,9 @@ async function requestJson<TResponse>(
     body?: unknown;
     token?: string | null;
     unauthorizedCode?: 'INVALID_CREDENTIALS' | 'UNAUTHORIZED';
+    allowRefresh?: boolean;
   },
+  retryAfterRefresh = true,
 ): Promise<TResponse> {
   const controller = new AbortController();
   let didTimeout = false;
@@ -64,11 +133,13 @@ async function requestJson<TResponse>(
   }, REQUEST_TIMEOUT_MS);
 
   const headers: Record<string, string> = {};
+  headers['X-Client-Platform'] = Platform.OS === 'web' ? 'web' : 'native';
   if (options?.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
-  if (options?.token) {
-    headers.Authorization = `Bearer ${options.token}`;
+  const token = currentAccessToken ?? options?.token;
+  if (token && Platform.OS !== 'web') {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   let response: Response;
@@ -77,6 +148,7 @@ async function requestJson<TResponse>(
       method,
       headers,
       body: options?.body !== undefined ? JSON.stringify(options.body) : undefined,
+      credentials: Platform.OS === 'web' ? 'include' : 'omit',
       signal: controller.signal,
     });
   } catch (err) {
@@ -98,6 +170,16 @@ async function requestJson<TResponse>(
   const data = (await response.json().catch(() => ({}))) as TResponse & JsonErrorPayload;
 
   if (!response.ok) {
+    if (response.status === 401 && options?.allowRefresh !== false && retryAfterRefresh) {
+      const refreshed = await refreshAuthSession();
+      if (refreshed) {
+        return requestJson<TResponse>(path, method, {
+          ...options,
+          token: refreshed.accessToken ?? null,
+          allowRefresh: false,
+        }, false);
+      }
+    }
     throw toAuthServiceError(response.status, data, path, options?.unauthorizedCode);
   }
 
@@ -111,13 +193,19 @@ async function requestJson<TResponse>(
 function uploadMultipartWithXhr<TResponse>(
   path: string,
   formData: FormData,
-  token: string,
+  token: string | null,
+  retryAfterRefresh = true,
 ): Promise<TResponse> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_CONFIG.baseUrl}${path}`);
     xhr.timeout = REQUEST_TIMEOUT_MS;
-    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.withCredentials = Platform.OS === 'web';
+    xhr.setRequestHeader('X-Client-Platform', Platform.OS === 'web' ? 'web' : 'native');
+    const activeToken = currentAccessToken ?? token;
+    if (activeToken && Platform.OS !== 'web') {
+      xhr.setRequestHeader('Authorization', `Bearer ${activeToken}`);
+    }
 
     xhr.onload = () => {
       let data: (TResponse & JsonErrorPayload) | undefined;
@@ -129,6 +217,21 @@ function uploadMultipartWithXhr<TResponse>(
 
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve((data ?? {}) as TResponse);
+        return;
+      }
+
+      if (xhr.status === 401 && retryAfterRefresh) {
+        refreshAuthSession()
+          .then((session) => {
+            if (!session) {
+              reject(toAuthServiceError(xhr.status, data ?? {}, path));
+              return;
+            }
+            uploadMultipartWithXhr<TResponse>(path, formData, session.accessToken ?? null, false)
+              .then(resolve)
+              .catch(reject);
+          })
+          .catch(reject);
         return;
       }
 
@@ -169,7 +272,7 @@ export async function requestVerificationCode(
   return requestJson<{ message: string }>('/api/auth/request-code', 'POST', { body: payload });
 }
 
-/** Step 3: Verify 6-digit OTP and receive temporary token + user profile (POST /api/auth/verify-code). */
+/** Step 3: Verify 6-digit OTP and start an authenticated session (POST /api/auth/verify-code). */
 export async function verifyEmailCode(
   payload: VerifyCodePayload,
 ): Promise<AuthSessionResponse> {
@@ -183,6 +286,7 @@ export async function loginUser(
   return requestJson<AuthSessionResponse>('/api/auth/login', 'POST', {
     body: credentials,
     unauthorizedCode: 'INVALID_CREDENTIALS',
+    allowRefresh: false,
   });
 }
 
@@ -204,13 +308,13 @@ export async function resetPasswordWithToken(
 }
 
 /** Step 4: Load current signed-in user's profile (GET /api/profile/me). */
-export async function getMyProfile(token: string): Promise<{ user: AuthUser }> {
+export async function getMyProfile(token: string | null): Promise<{ user: AuthUser }> {
   return requestJson<{ user: AuthUser }>('/api/profile/me', 'GET', { token });
 }
 
 /** Step 4: Upload optional profile photo (`photo` multipart field, max 5 MB JPEG/PNG/WebP). */
 export async function uploadProfilePhoto(
-  token: string,
+  token: string | null,
   asset: LocalPhotoAsset,
 ): Promise<ProfilePhotoUploadResponse> {
   const formData = new FormData();
@@ -232,7 +336,7 @@ export async function uploadProfilePhoto(
 
 /** Step 4: Persist profile preferences and complete customer onboarding (PUT /api/profile/onboarding). */
 export async function saveOnboardingProfile(
-  token: string,
+  token: string | null,
   payload: OnboardingProfilePayload,
 ): Promise<OnboardingProfileResponse> {
   return requestJson<OnboardingProfileResponse>('/api/profile/onboarding', 'PUT', {

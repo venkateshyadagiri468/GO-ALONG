@@ -37,7 +37,8 @@ export interface AuthUser {
 }
 
 export interface AuthSessionResponse {
-  token: string;
+  accessToken?: string;
+  refreshToken?: string;
   user: AuthUser;
 }
 

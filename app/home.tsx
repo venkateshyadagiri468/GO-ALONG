@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -14,7 +14,7 @@ import { V3_COLORS } from '@/theme/v3Tokens';
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { authenticatedUser, clearAuthSession, resetOnboardingDraft } = useAuthFlow();
+  const { authenticatedUser, clearAuthSession, resetOnboardingDraft, isSessionReady } = useAuthFlow();
 
   const avatarUri = resolveMediaUrl(authenticatedUser?.profileImageUrl);
 
@@ -42,7 +42,12 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {!authenticatedUser ? (
+        {!isSessionReady ? (
+          <View className="items-center rounded-[18px] border border-border bg-surface p-5">
+            <ActivityIndicator color={V3_COLORS.inkPrimary} />
+            <Text className="mt-3 text-sm text-ink-secondary">Restoring your session…</Text>
+          </View>
+        ) : !authenticatedUser ? (
           <View className="rounded-[18px] border border-border bg-surface p-5">
             <Text className="mb-1.5 text-lg font-bold text-ink-primary">Not signed in</Text>
             <Text className="mb-4 text-sm text-ink-secondary">

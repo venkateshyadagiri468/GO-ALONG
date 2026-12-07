@@ -54,8 +54,9 @@ function toggleListItem(current: string[], option: string): string[] {
 
 export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
   const {
-    tempAccessToken,
+    accessToken,
     authenticatedUser,
+    isSessionReady,
     fullName,
     updateAuthenticatedUser,
   } = useAuthFlow();
@@ -85,10 +86,10 @@ export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
   const hasEditedRef = useRef(false);
 
   useEffect(() => {
-    if (!tempAccessToken) return;
+    if (!authenticatedUser) return;
     let active = true;
 
-    getMyProfile(tempAccessToken)
+    getMyProfile(accessToken)
       .then(({ user }) => {
         if (!active) return;
         updateAuthenticatedUser(user);
@@ -118,7 +119,7 @@ export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
     return () => {
       active = false;
     };
-  }, [tempAccessToken, fullName, updateAuthenticatedUser]);
+  }, [authenticatedUser?.id, accessToken, fullName, updateAuthenticatedUser]);
 
   const languageOptions = useMemo(
     () => mergeOptionLists(DEFAULT_LANGUAGE_OPTIONS, preferredLanguages),
@@ -214,7 +215,7 @@ export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
   };
 
   const validate = (): boolean => {
-    if (!tempAccessToken) {
+    if (!authenticatedUser) {
       setError('Your session has expired. Please sign in to save your profile.');
       return false;
     }
@@ -237,7 +238,7 @@ export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
   };
 
   const submit = async () => {
-    if (isSubmitting || !validate() || !tempAccessToken || !sessionPreference) {
+    if (isSubmitting || !validate() || !authenticatedUser || !sessionPreference) {
       return;
     }
 
@@ -246,12 +247,12 @@ export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
       setError('');
 
       if (selectedPhoto && selectedPhoto.uri !== uploadedPhotoUriRef.current) {
-        const photoResult = await uploadProfilePhoto(tempAccessToken, selectedPhoto);
+        const photoResult = await uploadProfilePhoto(accessToken, selectedPhoto);
         uploadedPhotoUriRef.current = selectedPhoto.uri;
         updateAuthenticatedUser(photoResult.user);
       }
 
-      const { user } = await saveOnboardingProfile(tempAccessToken, {
+      const { user } = await saveOnboardingProfile(accessToken, {
         displayName: displayName.trim(),
         city: city.trim(),
         preferredLanguages,
@@ -272,7 +273,8 @@ export function useProfileSetup({ onComplete }: UseProfileSetupProps) {
   };
 
   return {
-    hasActiveSession: Boolean(tempAccessToken),
+    hasActiveSession: Boolean(authenticatedUser),
+    isSessionReady,
     avatarUri,
     displayName,
     city,
