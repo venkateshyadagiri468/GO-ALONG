@@ -8,8 +8,9 @@ Separate Express/TypeScript API for the Expo app. MongoDB credentials and JWT se
 2. From this directory, run `npm install`.
 3. Copy `.env.example` to `.env` and fill in `MONGODB_URI` and a unique random `JWT_SECRET` (at least 32 characters).
 4. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` so the API can send verification codes.
-5. In MongoDB Atlas, allow network access from the machine or hosting service running this API.
-6. Run `npm run dev`; health check is at `http://localhost:3000/api/health`.
+5. Set `GEOAPIFY_API_KEY` to enable authenticated city and local-area suggestions in profile onboarding.
+6. In MongoDB Atlas, allow network access from the machine or hosting service running this API.
+7. Run `npm run dev`; health check is at `http://localhost:3000/api/health`.
 
 ## Account flow
 
@@ -23,6 +24,10 @@ Access tokens expire after 15 minutes. Refresh tokens rotate on each refresh and
 4. Authenticated profile requests use the access token as a native Bearer token, or web cookies. `POST /api/profile/photo` accepts multipart form data with an image field named `photo` (JPEG, PNG, or WebP, up to 5 MB). Its response contains a relative `profileImageUrl`; prefix it with the API base URL when displaying it in Expo.
 5. `PUT /api/profile/onboarding` with `{ "displayName", "city", "preferredLanguages": [], "interests": [], "sessionPreferences": [], "intro" }`. Saves profile data and sets `onboardingComplete`.
 6. `POST /api/auth/login` with `{ "email", "password" }` starts a session. `GET /api/profile/me` returns the current user's profile.
+
+## City and area search
+
+`GET /api/locations/search?q=<typed text>` returns up to six city or local-area suggestions for an authenticated user. It proxies Geoapify's locality autocomplete so the provider key stays on the backend. The Expo city field waits until two characters are entered and debounces requests. Set `GEOAPIFY_API_KEY` in `.env`; the suggestions include Geoapify and OpenStreetMap attribution.
 
 ## Forgot password
 

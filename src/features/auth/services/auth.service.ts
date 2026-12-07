@@ -7,6 +7,7 @@ import {
   AuthSessionResponse,
   AuthUser,
   LocalPhotoAsset,
+  LocationSuggestion,
   LoginCredentials,
   OnboardingProfilePayload,
   OnboardingProfileResponse,
@@ -310,6 +311,15 @@ export async function resetPasswordWithToken(
 /** Step 4: Load current signed-in user's profile (GET /api/profile/me). */
 export async function getMyProfile(token: string | null): Promise<{ user: AuthUser }> {
   return requestJson<{ user: AuthUser }>('/api/profile/me', 'GET', { token });
+}
+
+/** Search cities and local areas through the backend Geoapify proxy. */
+export async function searchLocationSuggestions(query: string): Promise<LocationSuggestion[]> {
+  const response = await requestJson<{ suggestions: LocationSuggestion[] }>(
+    `/api/locations/search?q=${encodeURIComponent(query)}`,
+    'GET',
+  );
+  return response.suggestions;
 }
 
 /** Step 4: Upload optional profile photo (`photo` multipart field, max 5 MB JPEG/PNG/WebP). */

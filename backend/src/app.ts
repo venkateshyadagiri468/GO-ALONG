@@ -8,6 +8,7 @@ import healthRoutes from './routes/health.routes.js';
 import { errorHandler } from './middleware/error-handler.js';
 import authRoutes from './routes/auth.routes.js';
 import profileRoutes from './routes/profile.routes.js';
+import locationRoutes from './routes/location.routes.js';
 import { uploadsDirectory } from './utils/uploads.js';
 import { mkdirSync } from 'node:fs';
 
@@ -33,4 +34,5 @@ app.use(
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);
+app.use('/api/locations', locationRoutes);
 app.use(errorHandler);
