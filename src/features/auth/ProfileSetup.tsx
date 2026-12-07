@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { PillButton } from '@/components/v3/PillButton';
@@ -31,6 +31,7 @@ export default function ProfileSetupScreen({
 
   const {
     hasActiveSession,
+    isSessionReady,
     avatarUri,
     displayName,
     city,
@@ -55,7 +56,12 @@ export default function ProfileSetupScreen({
 
   return (
     <AuthScreenScaffold header={<OnboardingHeader step={4} totalSteps={4} onBack={onBack} />}>
-      {!hasActiveSession ? (
+      {!isSessionReady ? (
+        <View className="mt-4 items-center rounded-[18px] border border-border bg-surface p-5">
+          <ActivityIndicator color={V3_COLORS.inkPrimary} />
+          <Text className="mt-3 text-sm text-ink-secondary">Restoring your session…</Text>
+        </View>
+      ) : !hasActiveSession ? (
         <View className="mt-4 rounded-[18px] border border-border bg-surface p-5">
           <Text className="mb-1.5 text-lg font-bold text-ink-primary">Sign in required</Text>
           <Text className="mb-4 text-sm leading-5 text-ink-secondary">

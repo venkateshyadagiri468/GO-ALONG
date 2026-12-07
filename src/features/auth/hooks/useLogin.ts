@@ -60,7 +60,7 @@ export function useLogin({ onSuccess }: UseLoginProps) {
         password,
       });
 
-      setAuthSession(session.token, session.user);
+      await setAuthSession(session);
       onSuccess(session.user);
     } catch (err) {
       const message =

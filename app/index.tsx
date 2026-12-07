@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Image,
+  ActivityIndicator,
   Platform,
   ScrollView,
   StatusBar as RNStatusBar,
@@ -14,11 +15,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoAlongMark } from '@/components/v3/GoAlongMark';
 import { PillButton } from '@/components/v3/PillButton';
+import { useAuthFlow } from '@/features/auth/context/AuthFlowContext';
+import { useEffect } from 'react';
 
 export default function Index() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const { authenticatedUser, isSessionReady } = useAuthFlow();
+
+  useEffect(() => {
+    if (!isSessionReady || !authenticatedUser) return;
+    router.replace(authenticatedUser.onboardingComplete ? '/home' : '/(auth)/register/profile-setup');
+  }, [authenticatedUser, isSessionReady, router]);
+
+  if (!isSessionReady || authenticatedUser) {
+    return (
+      <View className="flex-1 items-center justify-center bg-canvas">
+        <ActivityIndicator color="#182235" />
+      </View>
+    );
+  }
 
   // Keep the hero image at half the viewport height to match the Stitch proportions across screen sizes
   const heroHeight = Math.max(Math.round(height * 0.5), 300);

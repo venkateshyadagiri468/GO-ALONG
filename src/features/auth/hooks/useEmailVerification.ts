@@ -98,7 +98,7 @@ export function useEmailVerification() {
       if (!pendingEmail) throw new Error('Signup email is missing. Go back and create your account again.');
       const session = await verifyEmailCode({ email: pendingEmail, code });
 
-      setAuthSession(session.token, session.user);
+      await setAuthSession(session);
       setVerifiedUser(session.user);
     } catch (err) {
       const message =

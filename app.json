@@ -30,7 +30,8 @@
         {
           "photosPermission": "Allow GoAlong to access your photos so you can set a profile picture."
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

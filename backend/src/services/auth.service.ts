@@ -1,7 +1,8 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { EmailVerification } from '../models/email-verification.model.js';
 import { PasswordReset } from '../models/password-reset.model.js';
+import { RefreshToken } from '../models/refresh-token.model.js';
 import { User } from '../models/user.model.js';
 import { env } from '../config/env.js';
 import { sendPasswordResetLink, sendVerificationCode } from './email.service.js';
@@ -13,6 +14,49 @@ function hashCode(code: string): Buffer {
 
 function hashResetToken(token: string): string {
   return createHash('sha256').update(`${env.JWT_SECRET}:${token}`).digest('hex');
+}
+
+function hashRefreshToken(token: string): string {
+  return createHash('sha256').update(`${env.JWT_SECRET}:refresh:${token}`).digest('hex');
+}
+
+export interface AuthSession {
+  accessToken: string;
+  refreshToken: string;
+  refreshExpiresAt: Date;
+  user: Record<string, unknown>;
+}
+
+async function createSession(
+  user: any,
+  familyId: string = randomUUID(),
+  familyExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_ABSOLUTE_TTL_DAYS * 24 * 60 * 60_000),
+): Promise<AuthSession> {
+  const now = new Date();
+  const refreshExpiresAt = new Date(Math.min(
+    now.getTime() + env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60_000,
+    familyExpiresAt.getTime(),
+  ));
+  const refreshToken = randomBytes(48).toString('base64url');
+  await RefreshToken.create({
+    userId: user._id,
+    familyId,
+    tokenHash: hashRefreshToken(refreshToken),
+    expiresAt: refreshExpiresAt,
+    familyExpiresAt,
+    cleanupAt: familyExpiresAt,
+  });
+
+  return {
+    accessToken: createAccessToken(user.id),
+    refreshToken,
+    refreshExpiresAt,
+    user: publicUser(user),
+  };
+}
+
+function unauthorizedSessionError(): Error & { status: number } {
+  return Object.assign(new Error('Refresh session is invalid or expired. Please sign in again.'), { status: 401 });
 }
 
 function assertAtLeast18(dobIso: string): Date {
@@ -77,7 +121,7 @@ export async function requestEmailCode(input: {
   }
 }
 
-export async function verifyEmailCode(emailInput: string, code: string): Promise<{ token: string; user: unknown }> {
+export async function verifyEmailCode(emailInput: string, code: string): Promise<AuthSession> {
   const email = emailInput.toLowerCase().trim();
   const pending = await EmailVerification.findOne({ email });
   if (!pending || pending.expiresAt.getTime() <= Date.now()) {
@@ -103,16 +147,72 @@ export async function verifyEmailCode(emailInput: string, code: string): Promise
     passwordHash: pending.passwordHash,
   });
   await EmailVerification.deleteOne({ _id: pending._id });
-  return { token: createAccessToken(user.id), user: publicUser(user) };
+  return createSession(user);
 }
 
-export async function login(emailInput: string, password: string): Promise<{ token: string; user: unknown }> {
+export async function login(emailInput: string, password: string): Promise<AuthSession> {
   const user = await User.findOne({ email: emailInput.toLowerCase().trim() }).select('+passwordHash');
   const passwordMatches = user ? await bcrypt.compare(password, user.passwordHash) : false;
   if (!user || !passwordMatches) {
     throw Object.assign(new Error('Email or password is incorrect'), { status: 401 });
   }
-  return { token: createAccessToken(user.id), user: publicUser(user) };
+  return createSession(user);
+}
+
+export async function rotateRefreshToken(refreshToken: string): Promise<AuthSession> {
+  const tokenHash = hashRefreshToken(refreshToken);
+  const existing = await RefreshToken.findOne({ tokenHash });
+  if (!existing) throw unauthorizedSessionError();
+
+  const now = new Date();
+  if (existing.revokedAt) {
+    // Reuse of a rotated refresh token indicates theft; revoke every token in that session family.
+    await RefreshToken.updateMany({ familyId: existing.familyId, revokedAt: null }, { $set: { revokedAt: now } });
+    throw unauthorizedSessionError();
+  }
+
+  if (existing.expiresAt <= now || existing.familyExpiresAt <= now) {
+    await RefreshToken.updateMany({ familyId: existing.familyId, revokedAt: null }, { $set: { revokedAt: now } });
+    throw unauthorizedSessionError();
+  }
+
+  const claimed = await RefreshToken.findOneAndUpdate({
+    _id: existing._id,
+    revokedAt: null,
+    expiresAt: { $gt: now },
+    familyExpiresAt: { $gt: now },
+  }, { $set: { revokedAt: now } }, { returnDocument: 'before' });
+
+  if (!claimed) {
+    const latest = await RefreshToken.findById(existing._id);
+    if (latest?.revokedAt) {
+      await RefreshToken.updateMany({ familyId: existing.familyId, revokedAt: null }, { $set: { revokedAt: now } });
+    }
+    throw unauthorizedSessionError();
+  }
+
+  const user = await User.findById(claimed.userId);
+  if (!user) {
+    await RefreshToken.updateMany({ familyId: claimed.familyId, revokedAt: null }, { $set: { revokedAt: now } });
+    throw unauthorizedSessionError();
+  }
+
+  const nextSession = await createSession(user, claimed.familyId, claimed.familyExpiresAt);
+  await RefreshToken.updateOne(
+    { _id: claimed._id },
+    { $set: { replacedByHash: hashRefreshToken(nextSession.refreshToken) } },
+  );
+  return nextSession;
+}
+
+export async function revokeRefreshSession(refreshToken?: string): Promise<void> {
+  if (!refreshToken) return;
+  const record = await RefreshToken.findOne({ tokenHash: hashRefreshToken(refreshToken) });
+  if (!record) return;
+  await RefreshToken.updateMany(
+    { familyId: record.familyId, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
 }
 
 export async function requestPasswordResetLink(emailInput: string): Promise<void> {
@@ -153,10 +253,18 @@ export async function resetPassword(token: string, newPassword: string): Promise
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 12);
-  const result = await User.updateOne({ email: pending.email }, { $set: { passwordHash } });
-  if (result.matchedCount === 0) {
+  const user = await User.findOneAndUpdate(
+    { email: pending.email },
+    { $set: { passwordHash } },
+    { returnDocument: 'after' },
+  );
+  if (!user) {
     throw Object.assign(new Error('Account not found'), { status: 404 });
   }
+  await RefreshToken.updateMany(
+    { userId: user._id, revokedAt: null },
+    { $set: { revokedAt: new Date() } },
+  );
 }
 
 export function publicUser(user: any): Record<string, unknown> {

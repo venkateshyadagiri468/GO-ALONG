@@ -4,7 +4,7 @@ import { env } from '../config/env.js';
 export function createAccessToken(userId: string): string {
   return jwt.sign({}, env.JWT_SECRET, {
     subject: userId,
-    expiresIn: env.JWT_EXPIRES_IN as SignOptions['expiresIn'],
+    expiresIn: `${env.ACCESS_TOKEN_TTL_SECONDS}s` as SignOptions['expiresIn'],
   });
 }
 
