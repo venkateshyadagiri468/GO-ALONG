@@ -5,6 +5,17 @@ export const AUTH_RULES = {
   minDobYear: 1900,
 } as const;
 
+export const PROFILE_RULES = {
+  maxDisplayNameLength: 50,
+  maxCityLength: 100,
+  maxIntroLength: 500,
+  maxLanguages: 20,
+  maxInterests: 50,
+  maxPhotoBytes: 5 * 1024 * 1024,
+} as const;
+
+export type SupportedPhotoMime = 'image/jpeg' | 'image/png' | 'image/webp';
+
 export interface DobValidationResult {
   isComplete: boolean;
   isValidDate: boolean;
@@ -183,5 +194,143 @@ export function normalizeOtpInput(rawInput: string, previousValue: string): stri
   }
 
   return digits.slice(-AUTH_RULES.otpLength);
+}
+
+/** Validates Step 4 display name against backend length constraints (1-50 trimmed chars). */
+export function validateDisplayName(nameRaw: string): string {
+  const name = nameRaw.trim();
+  if (!name) {
+    return 'Please enter a display name.';
+  }
+  if (name.length > PROFILE_RULES.maxDisplayNameLength) {
+    return `Display name must be ${PROFILE_RULES.maxDisplayNameLength} characters or fewer.`;
+  }
+  return '';
+}
+
+/** Validates Step 4 city against backend length constraints (1-100 trimmed chars). */
+export function validateCity(cityRaw: string): string {
+  const city = cityRaw.trim();
+  if (!city) {
+    return 'Please enter your city.';
+  }
+  if (city.length > PROFILE_RULES.maxCityLength) {
+    return `City must be ${PROFILE_RULES.maxCityLength} characters or fewer.`;
+  }
+  return '';
+}
+
+/** Ensures at least one preferred language is chosen within backend bounds. */
+export function validatePreferredLanguages(languages: readonly string[]): string {
+  if (!languages.length) {
+    return 'Please select at least one preferred language.';
+  }
+  if (languages.length > PROFILE_RULES.maxLanguages) {
+    return `Select up to ${PROFILE_RULES.maxLanguages} languages.`;
+  }
+  return '';
+}
+
+/** Ensures a session preference option is selected. */
+export function validateSessionPreference(preference: string | null | undefined): string {
+  if (!preference?.trim()) {
+    return 'Please select a session preference.';
+  }
+  return '';
+}
+
+/** Validates optional Step 4 short bio length. */
+export function validateProfileIntro(introRaw: string): string {
+  if (introRaw.trim().length > PROFILE_RULES.maxIntroLength) {
+    return `Short introduction must be ${PROFILE_RULES.maxIntroLength} characters or fewer.`;
+  }
+  return '';
+}
+
+/** Converts a signup full name into the V3 "First L." default display format. */
+export function formatDefaultDisplayName(fullName?: string | null): string {
+  const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return '';
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, PROFILE_RULES.maxDisplayNameLength);
+  }
+  const first = parts[0];
+  const lastInitial = parts[parts.length - 1][0]?.toUpperCase();
+  const formatted = lastInitial ? `${first} ${lastInitial}.` : first;
+  return formatted.slice(0, PROFILE_RULES.maxDisplayNameLength);
+}
+
+/** Normalizes picker MIME types and extensions to match backend multer fileFilter rules. */
+export function normalizeImageMimeType(
+  mimeType?: string | null,
+  fileNameOrUri?: string | null,
+): SupportedPhotoMime | null {
+  const normalizedMime = mimeType?.trim().toLowerCase().split(';')[0];
+  if (normalizedMime === 'image/jpeg' || normalizedMime === 'image/jpg') {
+    return 'image/jpeg';
+  }
+  if (normalizedMime === 'image/png' || normalizedMime === 'image/webp') {
+    return normalizedMime;
+  }
+
+  const extMatch = (fileNameOrUri || '').toLowerCase().match(/\.([a-z0-9]+)(?:$|\?)/);
+  const ext = extMatch?.[1];
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  return null;
+}
+
+/** Derives a safe upload filename whose extension matches the verified image MIME type. */
+export function resolvePhotoFileName(
+  mimeType: SupportedPhotoMime,
+  fileNameOrUri?: string | null,
+): string {
+  const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+  const rawName = (fileNameOrUri || '').split(/[\\/]/).pop()?.split('?')[0] || '';
+  const stem = rawName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '');
+  return `${stem || 'profile-photo'}.${ext}`;
+}
+
+/** Maps stored backend sessionPreferences arrays back to the 3-choice V3 UI toggle. */
+export function resolveSessionPreferenceOption(
+  values?: readonly string[] | null,
+): 'In-person' | 'Online' | 'Both' | null {
+  if (!values?.length) {
+    return null;
+  }
+  const normalized = values.map((item) => item.trim().toLowerCase()).filter(Boolean);
+  if (
+    normalized.includes('both') ||
+    (normalized.includes('in-person') && normalized.includes('online'))
+  ) {
+    return 'Both';
+  }
+  if (normalized.includes('in-person')) return 'In-person';
+  if (normalized.includes('online')) return 'Online';
+  return null;
+}
+
+/** Merges default chips with any previously stored custom tags without duplicates. */
+export function mergeOptionLists(
+  defaults: readonly string[],
+  existing?: readonly string[] | null,
+): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+
+  for (const item of [...defaults, ...(existing || [])]) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(trimmed);
+    }
+  }
+
+  return merged;
 }
 

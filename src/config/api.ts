@@ -14,3 +14,12 @@ export const API_CONFIG = {
   otpCooldownSeconds: 60,
 } as const;
 
+/** Resolves backend-relative `/uploads/...` paths against `API_CONFIG.baseUrl`. */
+export function resolveMediaUrl(pathOrUrl?: string | null): string | null {
+  if (!pathOrUrl) return null;
+  if (/^https?:\/\//i.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
+  const normalizedPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${API_CONFIG.baseUrl}${normalizedPath}`;
+}

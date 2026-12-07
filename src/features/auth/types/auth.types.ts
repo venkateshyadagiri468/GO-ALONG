@@ -41,9 +41,44 @@ export interface AuthSessionResponse {
   user: AuthUser;
 }
 
+export type SessionPreferenceOption = 'In-person' | 'Online' | 'Both';
+
+export interface OnboardingProfilePayload {
+  displayName: string;
+  city: string;
+  preferredLanguages: string[];
+  interests: string[];
+  sessionPreferences: string[];
+  intro: string;
+}
+
+export interface OnboardingProfileResponse {
+  message: string;
+  user: AuthUser;
+}
+
+export interface ProfilePhotoUploadResponse {
+  profileImageUrl: string;
+  user: AuthUser;
+}
+
+export interface LocalPhotoAsset {
+  uri: string;
+  mimeType: string;
+  fileName: string;
+  fileSize?: number;
+}
+
 export class AuthServiceError extends Error {
   status: number;
-  code?: 'INVALID_CREDENTIALS' | 'EMAIL_EXISTS' | 'RATE_LIMITED' | 'OTP_INVALID' | 'SERVER_ERROR';
+  code?:
+    | 'INVALID_CREDENTIALS'
+    | 'UNAUTHORIZED'
+    | 'EMAIL_EXISTS'
+    | 'RATE_LIMITED'
+    | 'OTP_INVALID'
+    | 'BAD_REQUEST'
+    | 'SERVER_ERROR';
 
   constructor(
     message: string,

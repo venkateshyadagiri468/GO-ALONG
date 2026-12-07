@@ -26,6 +26,8 @@ interface FormFieldProps {
     onPress: () => void;
   };
   helperText?: string;
+  maxLength?: number;
+  containerClassName?: string;
 }
 
 /** Shared V3 form field supporting optional right label action and password visibility toggle. */
@@ -42,11 +44,13 @@ export function FormField({
   onTogglePassword,
   rightLabelAction,
   helperText,
+  maxLength,
+  containerClassName,
 }: FormFieldProps) {
   const [focused, setFocused] = useState(false);
 
   return (
-    <View className="mb-4">
+    <View className={containerClassName ?? 'mb-4'}>
       <View className="mb-[7px] flex-row items-center justify-between">
         <Text className="text-[13.5px] font-semibold text-ink-primary">{label}</Text>
         {rightLabelAction ? (
@@ -79,6 +83,7 @@ export function FormField({
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
           autoCorrect={false}
+          maxLength={maxLength}
           secureTextEntry={secureToggle && !showPassword}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

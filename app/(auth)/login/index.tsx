@@ -1,4 +1,3 @@
-import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import LoginScreen from '@/screens/LoginScreen';
@@ -8,10 +7,11 @@ export default function LoginRoute() {
   const router = useRouter();
 
   const handleLoginSuccess = (user: AuthUser) => {
-    Alert.alert(
-      'Welcome back!',
-      `Signed in cleanly as ${user.fullName || user.email}.`,
-    );
+    if (!user.onboardingComplete) {
+      router.push('/(auth)/register/profile-setup');
+      return;
+    }
+    router.replace('/home');
   };
 
   return (

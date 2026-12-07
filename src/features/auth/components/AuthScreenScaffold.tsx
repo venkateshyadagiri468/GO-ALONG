@@ -27,6 +27,7 @@ export function AuthScreenScaffold({ header, children }: AuthScreenScaffoldProps
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        {header}
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 24) }}
@@ -34,8 +35,7 @@ export function AuthScreenScaffold({ header, children }: AuthScreenScaffoldProps
           bounces={false}
           showsVerticalScrollIndicator={false}
         >
-          {header}
-          <View className="flex-1 px-6 pt-[18px]">{children}</View>
+          <View className="flex-1 px-6 pt-3">{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
