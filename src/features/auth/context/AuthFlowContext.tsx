@@ -17,6 +17,7 @@ interface AuthFlowContextValue {
   setSignupDraft: (fullName: string, email: string, password: string) => void;
   startVerificationCooldown: () => void;
   setAuthSession: (token: string, user: AuthUser) => void;
+  updateAuthenticatedUser: (user: AuthUser) => void;
   resetOnboardingDraft: () => void;
   clearAuthSession: () => void;
 }
@@ -63,6 +64,10 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
     setPendingPassword('');
   }, []);
 
+  const updateAuthenticatedUser = useCallback((user: AuthUser) => {
+    setAuthenticatedUser(user);
+  }, []);
+
   const resetOnboardingDraft = useCallback(() => {
     setDobFields(EMPTY_DOB);
     setDobIso(null);
@@ -92,6 +97,7 @@ export function AuthFlowProvider({ children }: { children: React.ReactNode }) {
         setSignupDraft,
         startVerificationCooldown,
         setAuthSession,
+        updateAuthenticatedUser,
         resetOnboardingDraft,
         clearAuthSession,
       }}

@@ -17,7 +17,14 @@ app.use(cors({ origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 200 }));
 mkdirSync(uploadsDirectory, { recursive: true });
-app.use('/uploads', express.static(uploadsDirectory));
+app.use(
+  '/uploads',
+  (_req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  },
+  express.static(uploadsDirectory),
+);
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/profile', profileRoutes);

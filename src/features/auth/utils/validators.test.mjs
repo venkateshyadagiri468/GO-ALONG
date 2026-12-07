@@ -25,10 +25,21 @@ vm.runInNewContext(outputText, {
 });
 
 const {
+  formatDefaultDisplayName,
+  mergeOptionLists,
+  normalizeImageMimeType,
   normalizeOtpInput,
+  resolvePhotoFileName,
+  resolveSessionPreferenceOption,
   validateAdultDob,
+  validateCity,
+  validateDisplayName,
   validateEmail,
   validateFullName,
+  validateLoginPassword,
+  validatePreferredLanguages,
+  validateProfileIntro,
+  validateSessionPreference,
   validateSignupPassword,
 } = moduleShim.exports;
 
@@ -98,5 +109,47 @@ describe('normalizeOtpInput', () => {
     assert.equal(normalizeOtpInput('52-94 18', ''), '529418');
     assert.equal(normalizeOtpInput('9529418', '9'), '529418');
     assert.equal(normalizeOtpInput('5294189', '9'), '529418');
+  });
+});
+
+describe('profile setup validators and helpers', () => {
+  it('validates required display name, city, languages, session preference, and intro limit', () => {
+    assert.equal(validateDisplayName('Aarav S.'), '');
+    assert.notEqual(validateDisplayName('   '), '');
+    assert.notEqual(validateDisplayName('a'.repeat(51)), '');
+
+    assert.equal(validateCity('Hyderabad'), '');
+    assert.notEqual(validateCity(''), '');
+
+    assert.equal(validatePreferredLanguages(['English']), '');
+    assert.notEqual(validatePreferredLanguages([]), '');
+
+    assert.equal(validateSessionPreference('Both'), '');
+    assert.notEqual(validateSessionPreference(null), '');
+
+    assert.equal(validateProfileIntro('Short intro'), '');
+    assert.notEqual(validateProfileIntro('a'.repeat(501)), '');
+  });
+
+  it('formats default display name cleanly from signup fullName', () => {
+    assert.equal(formatDefaultDisplayName('Aarav Sharma'), 'Aarav S.');
+    assert.equal(formatDefaultDisplayName('  Venkatesh   Yadagiri  '), 'Venkatesh Y.');
+    assert.equal(formatDefaultDisplayName('Cher'), 'Cher');
+    assert.equal(formatDefaultDisplayName(''), '');
+  });
+
+  it('normalizes image MIME types, filenames, session options, and merges tags', () => {
+    assert.equal(normalizeImageMimeType('image/jpg', 'avatar.jpg'), 'image/jpeg');
+    assert.equal(normalizeImageMimeType('', 'photo.PNG?v=1'), 'image/png');
+    assert.equal(normalizeImageMimeType('image/heic', 'photo.heic'), null);
+
+    assert.equal(resolvePhotoFileName('image/jpeg', 'file:///tmp/my photo.heic'), 'myphoto.jpg');
+    assert.equal(resolveSessionPreferenceOption(['In-person', 'Online']), 'Both');
+    assert.equal(resolveSessionPreferenceOption(['Online']), 'Online');
+
+    assert.deepEqual(
+      [...mergeOptionLists(['English', 'Hindi'], ['hindi', 'Kannada'])],
+      ['English', 'Hindi', 'Kannada'],
+    );
   });
 });
